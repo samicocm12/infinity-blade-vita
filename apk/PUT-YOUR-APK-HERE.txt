@@ -1,3 +1,3 @@
-Put your Infinity Blade APK in this folder (any file name), then double-click PREPARE.bat in the folder above.
+Put your Infinity Blade APK in this folder (any file name), then go on with step 3 of README.md.
 
-Mettez votre APK d'Infinity Blade dans ce dossier (peu importe son nom), puis double-cliquez sur PREPARE.bat dans le dossier au-dessus.
+Mettez votre APK d'Infinity Blade dans ce dossier (peu importe son nom), puis continuez l'étape 3 de README.fr.md.
