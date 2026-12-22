@@ -8,7 +8,12 @@
 #
 # The APK is only read. Nothing is downloaded. An interrupted run goes on where it stopped.
 param([string]$Apk, [string]$Out, [int]$Threads = [Math]::Max(1, [Environment]::ProcessorCount - 1))
-trap { Write-Host ''; Write-Host "STOPPED: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
+# Started with a click, the window would close before anyone can read it: wait for a key press.
+function Wait-Reader {
+    $up = try { (Get-Process -Id (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId -ErrorAction Stop).ProcessName } catch { '' }
+    if ($up -notmatch '^(powershell|powershell_ise|pwsh|cmd|bash)$') { try { [void](Read-Host "`nPress Enter to close / Appuyez sur Entree pour fermer") } catch { } }
+}
+trap { Write-Host ''; Write-Host "STOPPED: $($_.Exception.Message)" -ForegroundColor Red; Wait-Reader; exit 1 }
 $ErrorActionPreference = 'Stop'
 $known = 'D0B2334720319C8F90F0A4B8F5A600853B01E78C9FE5C3E6603FD705AB38F5D7'
 $root = Split-Path -Parent $PSScriptRoot; $click = -not $Out
@@ -83,3 +88,4 @@ if ($click) { [IO.Directory]::Delete($work, $true); Start-Process explorer.exe "
 else { "Afterwards the folder  $work  can be deleted." }
 "Copy the folder  $card  to  ux0:data/  on the Vita (you get ux0:data/ib1/libIB1.so)."
 "(FR) Termine. Copiez le dossier  $card  dans  ux0:data/  sur la Vita."
+Wait-Reader
