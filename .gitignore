@@ -1,0 +1,16 @@
+# fetched or built
+deps/
+build/
+build-dev/
+# never the game's own files
+*.apk
+*.ipa
+*.so
+*.xxx
+*.pak
+*.suprx
+*.skprx
+textures.bin
+textures.tbl
+SwordSave.bin
+*.vpk
