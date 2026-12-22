@@ -122,7 +122,9 @@ The touch screen always works, exactly as on a phone. Default buttons:
 
 In the game: the icon at the top (or START), **OPTIONS**, then **CONTROLS**.
 
-![The CONTROLS menu on a real Vita, here in French](docs/images/controls-vita.jpg)
+![The CONTROLS menu on a real Vita](docs/images/controls-vita.jpg)
+
+*On a real Vita. Here the player has also put Magic on ↑; by default that button does nothing.*
 
 1. Choose the **IN A FIGHT** or **EXPLORING** tab.
 2. Touch a button in the list, or move to it with the arrows and press ✕.
@@ -134,7 +136,9 @@ In the game's own menus, and to walk to a marker, you have to touch the screen: 
 
 ## Performance
 
-![The game on a real Vita](docs/images/game-vita.jpg)
+![The game on a real Vita, at 60 fps](docs/images/game-vita.jpg)
+
+*On a real Vita, set to 60 fps. The counter at the top left is PSVshell's, not the game's.*
 
 Measured while playing on a real Vita, CPU at 500 MHz with PSVshell, in slices of 5 seconds:
 

@@ -122,7 +122,9 @@ L'écran tactile marche toujours, exactement comme sur téléphone. Réglages de
 
 Dans le jeu : icône du haut (ou START), **OPTIONS**, puis **COMMANDES**.
 
-![Le menu COMMANDES sur une vraie Vita](docs/images/controls-vita.jpg)
+![Le menu COMMANDES sur une vraie Vita, en anglais](docs/images/controls-vita.jpg)
+
+*Sur une vraie Vita, avec le jeu en anglais. Ici, le joueur a aussi mis la magie sur ↑ ; au départ, ce bouton ne fait rien.*
 
 1. Choisissez l'onglet **EN COMBAT** ou **HORS COMBAT**.
 2. Touchez un bouton de la liste, ou allez dessus avec les flèches et appuyez sur ✕.
@@ -134,7 +136,9 @@ Dans les menus du jeu et pour avancer vers un repère, il faut toucher l'écran 
 
 ## Fluidité
 
-![Le jeu sur une vraie Vita](docs/images/game-vita.jpg)
+![Le jeu sur une vraie Vita, à 60 images/s](docs/images/game-vita.jpg)
+
+*Sur une vraie Vita, réglée sur 60 images/s. Le compteur en haut à gauche est celui de PSVshell, pas celui du jeu.*
 
 Mesuré en jouant sur une vraie Vita, processeur à 500 MHz avec PSVshell, par tranches de 5 secondes :
 
