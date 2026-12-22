@@ -32,6 +32,7 @@ void ib1_hooks(void);
 void prof_init(void);
 void alloc_init(void);
 void keycache_init(void);
+void files_init(void), files_report(void);
 void alloc_report(void);
 void bot_init(void);
 
@@ -150,6 +151,7 @@ int main(void) {
 #endif
     alloc_init();
     keycache_init();
+    files_init();
     bot_init();
     so_flush_caches(&so_mod);
     gl_preload();
@@ -209,6 +211,7 @@ int main(void) {
         textures_report();
         audio_report();
         alloc_report();
+        files_report();
 #endif
     }
 }

@@ -4,7 +4,7 @@
 // Reuse the base table without editing it.
 #define resolve_imports base_resolve_imports
 #define dlsym_soloader base_dlsym_soloader
-#include "../../src/soloader-boilerplate/source/dynlib.c"
+#include "dynlib.c" // of the so-loader base
 #undef resolve_imports
 #undef dlsym_soloader
 
@@ -148,12 +148,20 @@ static size_t ib1_fwrite(const void *p, size_t s, size_t n, FILE *f) {
     l_info("[stdio] %.*s", (int)(s * n), (const char *)p);
     return n;
 }
+// Packages and folders: files.c
+FILE *package_open(const char *, const char *);
+size_t files_fread(void *, size_t, size_t, FILE *);
+int files_fseek(FILE *, long, int), files_feof(FILE *), files_fclose(FILE *), files_closedir(DIR *);
+long files_ftell(FILE *);
+DIR *files_opendir(char *);
+struct dirent64_bionic *files_readdir(DIR *);
+int files_stat(const char *, struct stat *);
 static int ib1_fseeko64(FILE *f, long long off, int whence) {
     if (off > 0x7fffffffLL || off < -0x7fffffffLL) {
         l_error("fseeko64: offset out of range");
         return -1;
     }
-    return sceLibcBridge_fseek(f, (long)off, whence);
+    return files_fseek(f, (long)off, whence);
 }
 
 // 32-bit ARM bionic `struct stat`; the base's packed copy misplaces st_size.
@@ -176,7 +184,7 @@ _Static_assert(__builtin_offsetof(bionic_stat, mtime_) == 80, "bionic st_mtime o
 
 static int ib1_stat(const char *path, bionic_stat *out) {
     struct stat s;
-    int r = stat(path, &s);
+    int r = files_stat(path, &s) ? 0 : stat(path, &s);
     l_debug("stat(%s): %d", path, r);
     if (r) return r;
     memset(out, 0, sizeof(*out));
@@ -254,7 +262,8 @@ static FILE *ib1_fopen(const char *name, const char *mode) {
     // Usage statistics meant for Epic, written 14 to 18 times in a row after a
     // fight: the game stood still for 0.2 s. Reading the old file still works.
     if (name && mode && mode[0] == 'w' && strstr(name, "PhoneHome.txt")) return NULL;
-    return fopen_soloader(name, mode);
+    FILE *f = package_open(name, mode);
+    return f ? f : fopen_soloader(name, mode);
 }
 static void *ib1_dlopen(const char *name, int flags) { l_warn("dlopen(%s): refused", name ? name : "(null)"); return NULL; }
 static void *ib1_dlsym(void *h, const char *symbol);
@@ -447,6 +456,10 @@ static so_default_dynlib ib1_dynlib[] = {
     { "fwrite", (uintptr_t)&ib1_fwrite },
     { "fseeko64", (uintptr_t)&ib1_fseeko64 },
     { "stat", (uintptr_t)&ib1_stat },
+    { "fread", (uintptr_t)&files_fread }, { "fseek", (uintptr_t)&files_fseek },
+    { "ftell", (uintptr_t)&files_ftell }, { "feof", (uintptr_t)&files_feof },
+    { "fclose", (uintptr_t)&files_fclose }, { "opendir", (uintptr_t)&files_opendir },
+    { "readdir", (uintptr_t)&files_readdir }, { "closedir", (uintptr_t)&files_closedir },
     { "dl_unwind_find_exidx", (uintptr_t)&ib1_find_exidx },
     { "dlopen", (uintptr_t)&ib1_dlopen },
     { "dlsym", (uintptr_t)&ib1_dlsym },
