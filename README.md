@@ -30,14 +30,27 @@ A port of the first **Infinity Blade** to the PS Vita. The engine of the Android
 
 You need a modified Vita or PS TV (HENkaku / Ensō, see [vita.hacks.guide](https://vita.hacks.guide)), with about **1.5 GB free** on the memory card.
 
-1. **kubridge**: download `kubridge.skprx` from [its page](https://github.com/bythos14/kubridge/releases), copy it to `ur0:tai/`, then add this line under `*KERNEL` in `ur0:tai/config.txt`:
-   ```
-   ur0:tai/kubridge.skprx
-   ```
-2. **libshacccg.suprx**: install and run [ShaRKBR33D](https://github.com/Rinnegatamante/ShaRKBR33D/releases), which extracts it from your console. The file must end up in `ur0:data/`.
-3. Restart the console.
+#### A. Install kubridge
+
+Download `kubridge.skprx` from [its page](https://github.com/bythos14/kubridge/releases) and copy it to `ur0:tai/`.
+
+Then add this line under `*KERNEL` in `ur0:tai/config.txt`:
+
+```
+ur0:tai/kubridge.skprx
+```
+
+#### B. Extract libshacccg.suprx
+
+Install and run [ShaRKBR33D](https://github.com/Rinnegatamante/ShaRKBR33D/releases), which extracts it from your console.
+
+The file must end up in `ur0:data/`.
+
+#### C. Restart the console
 
 *Optional:* [PSVshell](https://github.com/Electry/PSVshell) can raise the CPU to 500 MHz. The game runs more smoothly that way.
+
+---
 
 ### 2. Get the game files
 
@@ -62,54 +75,120 @@ adb pull /the/path/shown/base.apk InfinityBlade.apk
 
 You do not have to check the file yourself: the next step does it.
 
+---
+
 ### 3. Prepare the files for the Vita (Windows PC)
 
-The Vita cannot read the textures of the phone version. A small program converts them and puts everything in the right place. It does not change your APK and downloads nothing. You need **5 GB free** on the PC.
+The Vita cannot read the textures of the phone version. A small program converts them and puts everything in the right place.
 
-1. **Download this repository**: green **Code** button at the top of the page, then **Download ZIP**.
-2. **Unzip it**: right-click the ZIP, **Extract All**. A short place such as `C:\ib1` is best.
-3. **Open the unzipped folder** until you see this, and **put your APK in the `apk` folder**. Its name does not matter.
-   ```
-   infinity-blade-vita-main/
-   ├── apk/         <- your APK goes here
-   ├── tools/
-   ├── README.md
-   └── ...
-   ```
-4. **Open PowerShell in that folder.** PowerShell is the command window that comes with Windows. Go back to `infinity-blade-vita-main` (the folder that contains `apk`), click in the **address bar** at the top of the window, type only the word `powershell` and press **Enter**. A blue or black window opens, and its last line ends with `infinity-blade-vita-main>`.
-5. **Copy this line, paste it** in the window (right-click, or Ctrl + V) **and press Enter**. There is nothing to change in it:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
-   ```
-   `prepare.ps1` is the program that does the work. `-ExecutionPolicy Bypass` lets Windows run it this one time, without changing any setting of your PC.
-6. **Let it run.** The window goes through four steps, from `1/4` to `4/4`. The second one is the longest, and a line shows its progress every 15 seconds. Allow about **15 minutes** on a 2017 laptop (Core i7-7700HQ). If you close the window, do steps 4 and 5 again: it goes on from there.
-7. **It is over when you see `Done`.** The folder `for-the-vita` opens by itself. In it is the **`ib1`** folder: that is the one to copy to the Vita.
+It does not change your APK and downloads nothing. You need **5 GB free** on the PC.
 
-| What the window says | What to do |
+#### A. Download this repository
+
+Green **Code** button at the top of the page, then **Download ZIP**.
+
+#### B. Unzip it
+
+Right-click the ZIP, then **Extract All**.
+
+Choose a short place, for example `C:\Games\ib1`.
+
+#### C. Put your APK in the `apk` folder
+
+Open the unzipped folder until you see this:
+
+```
+infinity-blade-vita-main/
+├── apk/         <- your APK goes here
+├── tools/
+├── README.md
+└── ...
+```
+
+The name of the APK does not matter.
+
+#### D. Open PowerShell in that folder
+
+PowerShell is the command window that comes with Windows.
+
+1. Go back to `infinity-blade-vita-main`, the folder that contains `apk`.
+
+2. Click in the **address bar**, at the top of the window.
+
+3. Type only the word `powershell`, then press **Enter**.
+
+A blue or black window opens. Its last line ends with `infinity-blade-vita-main>`.
+
+#### E. Paste the command
+
+Copy this line, paste it **in that window** (right-click, or Ctrl + V), then press **Enter**. There is nothing to change in it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
+```
+
+- `prepare.ps1` is the program that does the work.
+
+- `-ExecutionPolicy Bypass` lets Windows run it this one time, without changing any setting of your PC.
+
+#### F. Let it run
+
+Allow about **15 minutes** on a 2017 laptop (Core i7-7700HQ).
+
+The window goes through four steps, from `1/4` to `4/4`. The second one is the longest; a line shows its progress every 15 seconds.
+
+If you close the window, do D and E again: the program goes on from there.
+
+#### G. It is over
+
+When you see `Done`, the folder `for-the-vita` opens by itself.
+
+In it is the **`ib1`** folder: that is the one to copy to the Vita.
+
+#### If it does not work
+
+| What you see | What to do |
 |---|---|
-| `there is no APK in the folder` | put the APK in `apk`, then run the line again |
-| `This is not the version this port was made for` | wrong APK, see step 2 |
-| `Not enough free space` | free 5 GB on that drive |
-| The file `prepare.ps1` does not exist | PowerShell is not open in the right folder: do step 4 again |
-| The window closes at once | do not double-click `prepare.ps1`: open PowerShell first (step 4), then paste the line in it (step 5). The window then stays open and shows the error |
+| `there is no APK in the folder` | Put the APK in `apk`, then run the command again. |
+| `This is not the version this port was made for` | Wrong APK, see step 2. |
+| `Not enough free space` | Free 5 GB on that drive. |
+| The file `prepare.ps1` does not exist | PowerShell is not open in the right folder: do D again. |
+| The window closes at once | Do not double-click `prepare.ps1`. Open PowerShell first (D), then paste the command in it (E). |
 
-*To choose the folders yourself:* add `-Apk "C:\Games\InfinityBlade.apk" -Out "C:\ib1-vita"` at the end of the line.
+*To choose the folders yourself*, add this at the end of the command:
+
+```
+-Apk "C:\Games\InfinityBlade.apk" -Out "C:\Games\ib1-vita"
+```
+
+---
 
 ### 4. Copy to the Vita
 
-1. With VitaShell (USB or FTP), copy the folder `ib1` (from `for-the-vita`) to `ux0:data/`. You must have:
-   ```
-   ux0:data/ib1/
-   ├── libIB1.so
-   └── files/UnrealEngine3/
-       ├── textures.bin
-       ├── textures.tbl
-       ├── Engine/
-       ├── SwordGame/
-       └── music/
-   ```
-2. Copy `InfinityBlade.vpk` (from this repository's **Releases** page) to the console and install it with VitaShell.
-3. Start the game. Starting takes **about a minute**: the vitaGL logo turns, then the screen stays black for a while. This is normal.
+#### A. Copy the game files
+
+With VitaShell (USB or FTP), copy the folder `ib1` (from `for-the-vita`) to `ux0:data/`.
+
+You must have:
+
+```
+ux0:data/ib1/
+├── libIB1.so
+└── files/UnrealEngine3/
+    ├── textures.bin
+    ├── textures.tbl
+    ├── Engine/
+    ├── SwordGame/
+    └── music/
+```
+
+#### B. Install the port
+
+Copy `InfinityBlade.vpk` (from this repository's **Releases** page) to the console and install it with VitaShell.
+
+#### C. Start the game
+
+Starting takes **about a minute**: the vitaGL logo turns, then the screen stays black for a while. This is normal.
 
 ![The launch page on the Vita](docs/images/launch-vita.jpg)
 

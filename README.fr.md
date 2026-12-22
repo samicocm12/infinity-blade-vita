@@ -30,14 +30,27 @@ Portage du premier **Infinity Blade** sur PS Vita. Le moteur de la version Andro
 
 Il faut une Vita ou une PS TV modifiée (HENkaku / Ensō, voir [vita.hacks.guide](https://vita.hacks.guide)), avec environ **1,5 Go libre** sur la carte mémoire.
 
-1. **kubridge** : téléchargez `kubridge.skprx` sur [sa page](https://github.com/bythos14/kubridge/releases), copiez-le dans `ur0:tai/`, puis ajoutez cette ligne sous `*KERNEL` dans `ur0:tai/config.txt` :
-   ```
-   ur0:tai/kubridge.skprx
-   ```
-2. **libshacccg.suprx** : installez et lancez [ShaRKBR33D](https://github.com/Rinnegatamante/ShaRKBR33D/releases), qui l'extrait de votre console. Le fichier doit se trouver dans `ur0:data/`.
-3. Redémarrez la console.
+#### A. Installer kubridge
+
+Téléchargez `kubridge.skprx` sur [sa page](https://github.com/bythos14/kubridge/releases) et copiez-le dans `ur0:tai/`.
+
+Ajoutez ensuite cette ligne sous `*KERNEL` dans `ur0:tai/config.txt` :
+
+```
+ur0:tai/kubridge.skprx
+```
+
+#### B. Extraire libshacccg.suprx
+
+Installez et lancez [ShaRKBR33D](https://github.com/Rinnegatamante/ShaRKBR33D/releases), qui l'extrait de votre console.
+
+Le fichier doit se trouver dans `ur0:data/`.
+
+#### C. Redémarrer la console
 
 *Facultatif :* [PSVshell](https://github.com/Electry/PSVshell) permet de monter le processeur à 500 MHz. Le jeu est plus fluide ainsi.
+
+---
 
 ### 2. Récupérer les fichiers du jeu
 
@@ -62,54 +75,120 @@ adb pull /le/chemin/affiché/base.apk InfinityBlade.apk
 
 Pas besoin de vérifier le fichier vous-même : l'étape suivante s'en charge.
 
+---
+
 ### 3. Préparer les fichiers pour la Vita (PC Windows)
 
-La Vita ne sait pas lire les textures de la version téléphone. Un petit programme les convertit et range tout au bon endroit. Il ne modifie pas votre APK et ne télécharge rien. Il faut **5 Go libres** sur le PC.
+La Vita ne sait pas lire les textures de la version téléphone. Un petit programme les convertit et range tout au bon endroit.
 
-1. **Téléchargez ce dépôt** : bouton vert **Code** en haut de la page, puis **Download ZIP**.
-2. **Décompressez-le** : clic droit sur le ZIP, **Extraire tout**. Un emplacement court comme `C:\ib1` est préférable.
-3. **Ouvrez le dossier décompressé** jusqu'à voir ceci, et **mettez votre APK dans le dossier `apk`**. Son nom n'a pas d'importance.
-   ```
-   infinity-blade-vita-main/
-   ├── apk/         <- votre APK va ici
-   ├── tools/
-   ├── README.md
-   └── ...
-   ```
-4. **Ouvrez PowerShell dans ce dossier.** PowerShell est la fenêtre de commandes fournie avec Windows. Revenez dans `infinity-blade-vita-main` (le dossier qui contient `apk`), cliquez dans la **barre d'adresse** en haut de la fenêtre, tapez seulement le mot `powershell` et appuyez sur **Entrée**. Une fenêtre bleue ou noire s'ouvre, et sa dernière ligne finit par `infinity-blade-vita-main>`.
-5. **Copiez cette ligne, collez-la** dans la fenêtre (clic droit, ou Ctrl + V) **et appuyez sur Entrée**. Il n'y a rien à y changer :
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
-   ```
-   `prepare.ps1` est le programme qui fait le travail. `-ExecutionPolicy Bypass` autorise Windows à le lancer pour cette fois, sans changer aucun réglage de votre PC.
-6. **Laissez tourner.** La fenêtre passe par quatre étapes, de `1/4` à `4/4`. La deuxième est la plus longue, et une ligne montre l'avancement toutes les 15 secondes. Comptez environ **15 minutes** sur un PC portable de 2017 (Core i7-7700HQ). Si vous fermez la fenêtre, refaites les points 4 et 5 : il reprend où il en était.
-7. **C'est fini quand `Done` s'affiche.** Le dossier `for-the-vita` s'ouvre tout seul. Il contient le dossier **`ib1`** : c'est lui qu'il faut copier sur la Vita.
+Il ne modifie pas votre APK et ne télécharge rien. Il faut **5 Go libres** sur le PC.
 
-| Ce que dit la fenêtre | Que faire |
+#### A. Télécharger ce dépôt
+
+Bouton vert **Code** en haut de la page, puis **Download ZIP**.
+
+#### B. Le décompresser
+
+Clic droit sur le ZIP, puis **Extraire tout**.
+
+Choisissez un emplacement court, par exemple `C:\Games\ib1`.
+
+#### C. Mettre votre APK dans le dossier `apk`
+
+Ouvrez le dossier décompressé jusqu'à voir ceci :
+
+```
+infinity-blade-vita-main/
+├── apk/         <- votre APK va ici
+├── tools/
+├── README.md
+└── ...
+```
+
+Le nom de l'APK n'a pas d'importance.
+
+#### D. Ouvrir PowerShell dans ce dossier
+
+PowerShell est la fenêtre de commandes fournie avec Windows.
+
+1. Revenez dans `infinity-blade-vita-main`, le dossier qui contient `apk`.
+
+2. Cliquez dans la **barre d'adresse**, en haut de la fenêtre.
+
+3. Tapez seulement le mot `powershell`, puis appuyez sur **Entrée**.
+
+Une fenêtre bleue ou noire s'ouvre. Sa dernière ligne finit par `infinity-blade-vita-main>`.
+
+#### E. Coller la commande
+
+Copiez cette ligne, collez-la **dans cette fenêtre** (clic droit, ou Ctrl + V), puis appuyez sur **Entrée**. Il n'y a rien à y changer :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
+```
+
+- `prepare.ps1` est le programme qui fait le travail.
+
+- `-ExecutionPolicy Bypass` autorise Windows à le lancer pour cette fois, sans changer aucun réglage de votre PC.
+
+#### F. Laisser tourner
+
+Comptez environ **15 minutes** sur un PC portable de 2017 (Core i7-7700HQ).
+
+La fenêtre passe par quatre étapes, de `1/4` à `4/4`. La deuxième est la plus longue ; une ligne montre l'avancement toutes les 15 secondes.
+
+Si vous fermez la fenêtre, refaites D et E : le programme reprend où il en était.
+
+#### G. C'est fini
+
+Quand `Done` s'affiche, le dossier `for-the-vita` s'ouvre tout seul.
+
+Il contient le dossier **`ib1`** : c'est lui qu'il faut copier sur la Vita.
+
+#### Si ça ne marche pas
+
+| Ce que vous voyez | Que faire |
 |---|---|
-| `there is no APK in the folder` | mettez l'APK dans `apk`, puis relancez la ligne |
-| `This is not the version this port was made for` | ce n'est pas le bon APK, voir l'étape 2 |
-| `Not enough free space` | libérez 5 Go sur ce disque |
-| Le fichier `prepare.ps1` n'existe pas | PowerShell n'est pas ouvert dans le bon dossier : refaites le point 4 |
-| La fenêtre se ferme tout de suite | ne double-cliquez pas sur `prepare.ps1` : ouvrez d'abord PowerShell (point 4), puis collez la ligne dedans (point 5). La fenêtre reste alors ouverte et montre l'erreur |
+| `there is no APK in the folder` | Mettez l'APK dans `apk`, puis relancez la commande. |
+| `This is not the version this port was made for` | Ce n'est pas le bon APK, voir l'étape 2. |
+| `Not enough free space` | Libérez 5 Go sur ce disque. |
+| Le fichier `prepare.ps1` n'existe pas | PowerShell n'est pas ouvert dans le bon dossier : refaites D. |
+| La fenêtre se ferme tout de suite | Ne double-cliquez pas sur `prepare.ps1`. Ouvrez d'abord PowerShell (D), puis collez la commande dedans (E). |
 
-*Pour choisir vous-même les dossiers :* ajoutez `-Apk "C:\Jeux\InfinityBlade.apk" -Out "C:\ib1-vita"` à la fin de la ligne.
+*Pour choisir vous-même les dossiers*, ajoutez ceci à la fin de la commande :
+
+```
+-Apk "C:\Games\InfinityBlade.apk" -Out "C:\Games\ib1-vita"
+```
+
+---
 
 ### 4. Copier sur la Vita
 
-1. Avec VitaShell (USB ou FTP), copiez le dossier `ib1` (celui de `for-the-vita`) dans `ux0:data/`. Vous devez avoir :
-   ```
-   ux0:data/ib1/
-   ├── libIB1.so
-   └── files/UnrealEngine3/
-       ├── textures.bin
-       ├── textures.tbl
-       ├── Engine/
-       ├── SwordGame/
-       └── music/
-   ```
-2. Copiez `InfinityBlade.vpk` (page **Releases** de ce dépôt) sur la console et installez-le avec VitaShell.
-3. Lancez le jeu. Le démarrage prend **environ une minute** : le logo vitaGL tourne, puis l'écran reste noir un moment. C'est normal.
+#### A. Copier les fichiers du jeu
+
+Avec VitaShell (USB ou FTP), copiez le dossier `ib1` (celui de `for-the-vita`) dans `ux0:data/`.
+
+Vous devez avoir :
+
+```
+ux0:data/ib1/
+├── libIB1.so
+└── files/UnrealEngine3/
+    ├── textures.bin
+    ├── textures.tbl
+    ├── Engine/
+    ├── SwordGame/
+    └── music/
+```
+
+#### B. Installer le portage
+
+Copiez `InfinityBlade.vpk` (page **Releases** de ce dépôt) sur la console et installez-le avec VitaShell.
+
+#### C. Lancer le jeu
+
+Le démarrage prend **environ une minute** : le logo vitaGL tourne, puis l'écran reste noir un moment. C'est normal.
 
 ![La page de lancement sur la Vita](docs/images/launch-vita.jpg)
 
