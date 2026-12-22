@@ -19,8 +19,19 @@
 #define RGB(r, g, b) ((uint32_t)(r) | (uint32_t)(g) << 8 | (uint32_t)(b) << 16 | 0xff000000u)
 
 extern char ib1_lang[3];
-static int french(void) { return !strcmp(ib1_lang, "fr"); }
-#define T(en, fr) (french() ? fr : en)
+#include "menutext.h"
+// The game's own language, chosen in its options; the console's until the game has one.
+const uint16_t *(*ib1_game_language)(void);
+static int language(void) {
+    const uint16_t *g = ib1_game_language ? ib1_game_language() : NULL;
+    if (!g || !g[0]) return !strcmp(ib1_lang, "fr");
+    for (unsigned i = 0; i < N_LANGUAGES; i++) {
+        const char *k = languages[i].code;
+        if (g[0] == k[0] && g[1] == k[1] && (g[2] == k[2] || g[0] == 'E' && g[1] == 'S')) return i; // both kinds of Spanish
+    }
+    return 0;
+}
+#define T(word) (languages[language()].w[word])
 
 // ---- drawing, into "px"
 static uint32_t *px;
@@ -118,33 +129,7 @@ static void text(float x, float y, int size, int align, float room, uint32_t c, 
 }
 
 // ---- words
-static const char *action_text(int set, int a) {
-    switch (a) {
-        case A_LEFT: return T("Strike left", "Coup à gauche");
-        case A_RIGHT: return T("Strike right", "Coup à droite");
-        case A_UP: return T("Strike up", "Coup vers le haut");
-        case A_DOWN: return T("Strike down", "Coup vers le bas");
-        case A_UP_LEFT: return T("Strike up left", "Coup haut gauche");
-        case A_UP_RIGHT: return T("Strike up right", "Coup haut droite");
-        case A_DOWN_LEFT: return T("Strike down left", "Coup bas gauche");
-        case A_DOWN_RIGHT: return T("Strike down right", "Coup bas droite");
-        case A_DODGE_LEFT: return T("Dodge left", "Esquive gauche");
-        case A_DODGE_RIGHT: return T("Dodge right", "Esquive droite");
-        case A_SHIELD: return T("Shield (hold)", "Bouclier (tenir)");
-        case A_SUPER: return T("Super attack", "Super attaque");
-        case A_MAGIC: return T("Magic", "Magie");
-        case A_INFO: return T("Enemy details", "Infos ennemi");
-        case A_PAUSE: return set == SET_WORLD ? T("Pause / skip", "Pause / passer") : "Pause";
-        case A_SKIP: return T("Skip scene (hold)", "Passer (tenir)");
-        case A_LOOK_LEFT: return T("Look left", "Regarder à gauche");
-        case A_LOOK_RIGHT: return T("Look right", "Regarder à droite");
-        case A_LOOK_UP: return T("Look up", "Regarder en haut");
-        case A_LOOK_DOWN: return T("Look down", "Regarder en bas");
-        case A_STRIKES: return T("Strikes, 12 ways", "Coups, 12 directions");
-        case A_CAMERA: return T("Camera", "Caméra");
-    }
-    return T("Nothing", "Aucune");
-}
+static const char *action_text(int set, int a) { return T(a == A_PAUSE && set == SET_WORLD ? W_PAUSE_SPEED : a); }
 
 // ---- the page: where things are
 typedef struct { short x, y, w, h; } area;
@@ -244,21 +229,21 @@ static void console(void) {
     if (vita)
         for (int j = 0; j < VH; j++)
             for (int i = 0; i < VW; i++) dot(VX + i, VY + j, vita[j * VW + i], (vita[j * VW + i] >> 24) / 255.f);
-    text(480, 212, MEDIUM, 1, 280, WHITE, set == SET_FIGHT ? T("IN A FIGHT", "EN COMBAT") : T("EXPLORING", "HORS COMBAT"));
-    text(480, 242, SMALL, 1, 280, GREY, T("The touch screen", "L'écran tactile"));
-    text(480, 262, SMALL, 1, 280, GREY, T("always works too", "marche toujours aussi"));
+    text(480, 212, MEDIUM, 1, 280, WHITE, set == SET_FIGHT ? T(W_FIGHT) : T(W_WORLD));
+    text(480, 242, SMALL, 1, 280, GREY, T(W_TOUCH1));
+    text(480, 262, SMALL, 1, 280, GREY, T(W_TOUCH2));
     if (picked >= N_BUTTONS) return;
     float r = picked >= B_LSTICK ? 23 : picked <= B_SQUARE ? 12 : 0;
     if (r) ring(spot[picked][0], spot[picked][1], r, 2, GOLD);
 }
 static void draw_page(void) {
     backdrop();
-    text(480, 26, BIG, 1, 0, WHITE, T("CONTROLS", "COMMANDES"));
+    text(480, 26, BIG, 1, 0, WHITE, T(W_TITLE));
     for (int i = 0; i < N_SETS; i++) {
         const area *a = &items[I_TAB0 + i];
         box(a->x, a->y, a->w, a->h, 5, i == set ? RGB(60, 130, 255) : RGB(44, 44, 47), i == set ? RGB(10, 50, 160) : RGB(24, 24, 26), 0, 1);
         if (picked == I_TAB0 + i) box(a->x, a->y, a->w, a->h, 5, WHITE, WHITE, 2, 1);
-        text(a->x + a->w / 2, a->y + a->h / 2, MEDIUM, 1, a->w - 16, i == set ? WHITE : GREY, i ? T("EXPLORING", "HORS COMBAT") : T("IN A FIGHT", "EN COMBAT"));
+        text(a->x + a->w / 2, a->y + a->h / 2, MEDIUM, 1, a->w - 16, i == set ? WHITE : GREY, i ? T(W_WORLD) : T(W_FIGHT));
     }
     console();
     for (int b = 0; b < N_BUTTONS; b++) { // from each label to its control
@@ -281,16 +266,16 @@ static void draw_page(void) {
         int wide = b == B_SELECT || b == B_START; // these carry their name
         if (!wide) sign(b, a->x + 22, a->y + a->h / 2, 14);
         const char *what = action_text(set, act);
-        char both[64];
+        char both[96];
         if (wide) { snprintf(both, sizeof(both), "%s : %s", b == B_SELECT ? "SELECT" : "START", what); what = both; }
         text(wide ? a->x + a->w / 2 : a->x + 44, a->y + a->h / 2, MEDIUM, wide, wide ? a->w - 16 : a->w - 50, !ib1_buttons_on || act == A_NONE ? GREY : WHITE, what);
     }
-    text(480, 450, SMALL, 1, 0, GREY, ib1_buttons_on ? T("Touch a control to change it, or use the arrows and X", "Touche une commande pour la changer, ou utilise les flèches et X")
-                                                     : T("The buttons are off: only the touch screen is used", "Les boutons sont coupés : seul l'écran tactile sert"));
+    text(480, 450, SMALL, 1, 0, GREY, ib1_buttons_on ? T(W_HINT)
+                                                     : T(W_OFF_HINT));
     for (int i = I_RESET; i <= I_CLOSE; i++) {
         row(&items[i], i == picked, RGB(62, 62, 66), RGB(30, 30, 33));
         text(items[i].x + items[i].w / 2, items[i].y + items[i].h / 2, MEDIUM, 1, items[i].w - 12, WHITE,
-             i == I_RESET ? T("DEFAULTS", "PAR DÉFAUT") : i == I_CLOSE ? T("BACK", "RETOUR") : ib1_buttons_on ? T("BUTTONS: ON", "BOUTONS : OUI") : T("BUTTONS: OFF", "BOUTONS : NON"));
+             i == I_RESET ? T(W_DEFAULTS) : i == I_CLOSE ? T(W_BACK) : ib1_buttons_on ? T(W_ON) : T(W_OFF));
     }
     if (choosing < 0) return;
     for (int i = 0; i < W * H; i++) px[i] = (px[i] >> 2 & 0x3f3f3f) | 0xff000000u;
@@ -298,10 +283,9 @@ static void draw_page(void) {
     box(130, 62, 700, 78 + rows * 50, 8, RGB(40, 40, 43), RGB(22, 22, 24), 0, 1);
     box(130, 62, 700, 78 + rows * 50, 8, RGB(120, 120, 126), RGB(60, 60, 64), 2, 1);
     sign(choosing, 168, 94, 15);
-    static const char *const en[] = { "TRIANGLE", "CIRCLE", "CROSS", "SQUARE", "UP", "RIGHT", "DOWN", "LEFT", "L", "R", "SELECT", "START", "LEFT STICK", "RIGHT STICK" };
-    static const char *const fr[] = { "TRIANGLE", "ROND", "CROIX", "CARRÉ", "HAUT", "DROITE", "BAS", "GAUCHE", "L", "R", "SELECT", "START", "STICK GAUCHE", "STICK DROIT" };
-    char title[80];
-    snprintf(title, sizeof(title), T("%s: choose what it does", "%s : choisis son action"), french() ? fr[choosing] : en[choosing]);
+    static const char *const same[] = { "L", "R", "SELECT", "START" }; // printed on the console
+    char title[120];
+    snprintf(title, sizeof(title), T(W_CHOOSE), choosing <= B_LEFT ? T(W_TRIANGLE + choosing) : choosing <= B_START ? same[choosing - B_L] : T(W_LSTICK + choosing - B_LSTICK));
     text(200, 94, MEDIUM, 0, 600, WHITE, title);
     for (int i = 0; i < n_choices; i++) {
         area a = choice_area(i);
@@ -320,15 +304,17 @@ static void draw(void) {
     draw_page();
     shown = px;
 }
+static int entry_language = -1;
 static void draw_entry(void) {
-    entry = malloc(EW * EH * 4);
+    entry_language = language();
+    if (!entry) entry = malloc(EW * EH * 4);
     if (!entry) return;
     px = entry; pw = EW; ph = EH;
     memset(px, 0, EW * EH * 4); // alpha 0: left as it is
     box(0, 0, EW, EH, 5, RGB(130, 130, 135), RGB(70, 70, 74), 0, 1);
     box(3, 3, EW - 6, EH - 6, 4, RGB(40, 110, 240), RGB(4, 30, 120), 0, 1);
     box(3, 3, EW - 6, (EH - 6) / 2, 4, RGB(90, 150, 255), RGB(40, 100, 225), 0, 0.6f);
-    text(EW / 2, EH / 2, MEDIUM, 1, EW - 16, WHITE, T("CONTROLS", "COMMANDES"));
+    text(EW / 2, EH / 2, MEDIUM, 1, EW - 16, WHITE, T(W_TITLE));
 }
 
 // ---- using it
@@ -418,7 +404,7 @@ int keymenu_touch(SceTouchData *d, int fresh) {
     if (ib1_scene != SCENE_OPTIONS) since = t;
     const area e = { EX, EY, EW, EH };
     int options = t - since > 350000; // once the screen has settled
-    if (options && !entry) draw_entry();
+    if (options && (!entry || entry_language != language())) draw_entry();
     entry_shown = options && !opened && entry;
     static uint64_t used;
     if (opened) used = t;

@@ -13,7 +13,7 @@
 
 #include "utils/logger.h"
 
-volatile int ib1_context, ib1_scene; // written by the game thread, read by the poll thread
+volatile int ib1_context, ib1_scene, ib1_arrow; // written by the game thread, read by the poll thread
 volatile unsigned ib1_test_buttons;
 int ib1_buttons_on = 1;
 
@@ -101,7 +101,7 @@ static const unsigned char defaults[N_SETS][N_BUTTONS] = {
     { [B_TRIANGLE] = A_UP, [B_CIRCLE] = A_RIGHT, [B_CROSS] = A_DOWN, [B_SQUARE] = A_LEFT, [B_RIGHT] = A_MAGIC, [B_DOWN] = A_SHIELD,
       [B_LEFT] = A_SUPER, [B_L] = A_DODGE_LEFT, [B_R] = A_DODGE_RIGHT, [B_SELECT] = A_INFO, [B_START] = A_PAUSE,
       [B_LSTICK] = A_STRIKES, [B_RSTICK] = A_STRIKES },
-    { [B_CIRCLE] = A_SKIP, [B_START] = A_PAUSE, [B_RSTICK] = A_CAMERA },
+    { [B_CIRCLE] = A_SKIP, [B_L] = A_SKIP, [B_R] = A_SKIP, [B_START] = A_PAUSE, [B_RSTICK] = A_CAMERA },
 };
 const unsigned ib1_masks[N_BUTTONS] = { SCE_CTRL_TRIANGLE, SCE_CTRL_CIRCLE, SCE_CTRL_CROSS, SCE_CTRL_SQUARE, SCE_CTRL_UP, SCE_CTRL_RIGHT,
     SCE_CTRL_DOWN, SCE_CTRL_LEFT, SCE_CTRL_L1 | SCE_CTRL_L2, SCE_CTRL_R1 | SCE_CTRL_R2, SCE_CTRL_SELECT, SCE_CTRL_START };
@@ -194,6 +194,10 @@ static void poll(void) {
     unsigned b = c.buttons | ib1_test_buttons, hit = b & ~old_buttons;
     old_buttons = b;
     int ctx = ib1_context;
+    // Fast-forward goes on from scene to scene while its button is held, but a button still down from a fight does not start it.
+    static unsigned skip;
+    if (ctx == CTX_EXPLORE || ctx == CTX_CINE || ctx == CTX_MENU) skip = (skip | doing(hit, SET_WORLD, A_SKIP) | (ctx == CTX_CINE ? doing(hit, SET_WORLD, A_PAUSE) : 0)) & b;
+    else skip = 0;
     if (ctx != last) { // never leave a finger behind
         if (!(last == CTX_FIGHT && ctx == CTX_CLASH)) act.down = 0;
         hold.down = cam.down = n_queue = 0;
@@ -225,12 +229,15 @@ static void poll(void) {
         if (doing(b, SET_WORLD, A_LOOK_UP)) y = -0.7f;
         if (doing(b, SET_WORLD, A_LOOK_DOWN)) y = 0.7f;
         camera(x, y);
-        unsigned pause = doing(hit, SET_WORLD, A_PAUSE), skip = doing(hit, SET_WORLD, A_SKIP) | pause;
-        if (ctx == CTX_CINE && skip) held_zone(skip, 912, 517, "skip");
-        else if (ctx == CTX_EXPLORE && pause) { touch_at(480, 20); l_info("button: pause"); }
+        if (!ib1_arrow) hold.down = 0;
+        else if (ctx == CTX_CINE && skip) held_zone(skip, 912, 517, "skip");
+        if (ctx == CTX_EXPLORE && doing(hit, SET_WORLD, A_PAUSE)) { touch_at(480, 20); l_info("button: pause"); }
     } else if (ctx == CTX_MENU && ib1_scene == SCENE_PAUSE && (doing(hit, SET_WORLD, A_PAUSE) | doing(hit, SET_FIGHT, A_PAUSE))) {
         touch_at(480, 186); // the same icon, lower while the menu is open
         l_info("button: leave the pause");
+    } else if (ctx == CTX_MENU && ib1_scene == SCENE_RESULTS && (hit & SCE_CTRL_CROSS || doing(hit, SET_WORLD, A_SKIP) || doing(hit, SET_WORLD, A_PAUSE))) {
+        touch_at(908, 495); // ends the count, then the game's way on is there
+        l_info("button: results");
     }
     // The moving finger, then the next gesture once it has been up for one turn.
     if (act.down) {

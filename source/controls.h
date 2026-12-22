@@ -4,7 +4,8 @@
 
 enum { CTX_NONE, CTX_FIGHT, CTX_CLASH, CTX_EXPLORE, CTX_CINE, CTX_MENU, CTX_MAGIC };
 extern volatile int ib1_context;
-enum { SCENE_OTHER, SCENE_PAUSE, SCENE_OPTIONS };
+extern volatile int ib1_arrow; // the game's fast-forward arrow is on screen and works
+enum { SCENE_OTHER, SCENE_PAUSE, SCENE_OPTIONS, SCENE_RESULTS };
 extern volatile int ib1_scene; // which menu is on top, written by the game thread
 extern volatile unsigned ib1_test_buttons; // test player only: pressed as well
 

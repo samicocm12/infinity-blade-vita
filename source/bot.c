@@ -750,7 +750,7 @@ static int remote(void) {
 
 #ifdef TEST_HERO
 // "hero" in bot.txt: the test player cannot die and kills with one blow, in a sped-up world.
-static int hero, hero_key, hero_power;
+static int hero, hero_key, hero_power, hero_buttons;
 static float power_speed = 1;
 static float hero_walk = 6, hero_fight = 3; // "hero 6 3" sets them
 // "key" as well: he owns the Infinity Blade, which the gates of the lower dungeon ask for.
@@ -778,11 +778,27 @@ static void help_hero(void *me, void *boss) {
     if (!hero_power && his && *his > 1) *his = 1; // one blow is enough
     void *world = geto(pc, "WorldInfo"); // the game's own clock: the engine moves everything with it
     float *speed = world ? field(world, "TimeDilation") : NULL;
-    if (speed) *speed = boss ? hero_power ? power_speed : hero_fight : geti(pc, "DoingLookTutorial") > 0 || now_us() - searching < 4000000 ? 1 : hero_walk; // sped up, the camera swings back before the way is seen
+    if (speed && (!hero_buttons || boss)) *speed = boss ? hero_power ? power_speed : hero_fight : geti(pc, "DoingLookTutorial") > 0 || now_us() - searching < 4000000 ? 1 : hero_walk; // sped up, the camera swings back before the way is seen
     char line[200];
     snprintf(line, sizeof(line), "generation %d, God King beaten %d, lost to him %d, last bosses beaten %d, world level %d, fights %d", geti(me, "GenerationCount"),
              geti(me, "GodKingDefeated"), geti(me, "DefeatedByGodKing"), geti(me, "UberBossKillCount"), geti(me, "WorldLevel"), geti(me, "FightFinishedCount"));
     if (strcmp(line, last)) { strcpy(last, line); l_info("hero: %s", line); }
+}
+// "hero buttons": scenes and results are passed with the console's buttons only, at the game's own speed.
+static int press_buttons(void *top) {
+    static uint64_t t, said;
+    static int down;
+    uint64_t now = now_us();
+    if (ib1_arrow && now - said > 1000000) { said = now; l_info("hero: arrow, menu %s, L %d, speed %.1f", class_of(top), down, getf(geto(pc, "WorldInfo"), "TimeDilation")); }
+    if (top && !strcmp(class_of(top), "SwordBattleResultsScene")) {
+        if (now - t > 1500000) { t = now; ib1_test_buttons = 0x4000; l_info("hero: cross on the results"); }
+        else if (now - t > 100000) ib1_test_buttons = 0;
+        down = 0;
+        return 1;
+    }
+    if (!ib1_arrow || ib1_context == CTX_MENU) { if (down || ib1_test_buttons) { ib1_test_buttons = 0; down = 0; } t = now; return 0; }
+    if (!down && now - t > 2000000) { down = 1; ib1_test_buttons = 0x400; l_info("hero: L held"); }
+    return 1;
 }
 // "hero power": tries every power of the swords, then every spell of the rings. One pair for each fight.
 static const char *const pairs[][2] = { { "Sword_31", "Magic_16" }, { "Sword_30", "Magic_18" }, { "Sword_29", "Magic_3" }, { "Sword_32", "Magic_13" },
@@ -964,6 +980,9 @@ static void think(void) {
 #ifdef TEST_HERO
     if (hero_power && me && prop(me, "GodKingDefeated") && !paused && power(me, fighting ? boss : NULL)) return;
 #endif
+#ifdef TEST_HERO
+    if (hero_buttons && press_buttons(top)) return;
+#endif
     if (remote() || paused) return;
     int lesson = top && !strcmp(class_of(top), "SwordTutorialPopup");
     if (lesson) { // a lesson with visible buttons is an ordinary page to turn
@@ -995,12 +1014,30 @@ static int context(void) {
         if (stack->data[i] && !strstr(class_of(stack->data[i]), "InfoPopup")) top = stack->data[i];
     int fighting = getb(pc, "bInBossFight");
     const char *kind_of_menu = top ? class_of(top) : "";
-    ib1_scene = !strcmp(kind_of_menu, "SwordUserOptionsScene") ? SCENE_OPTIONS : !strcmp(kind_of_menu, "SwordPauseMenuScene") ? SCENE_PAUSE : SCENE_OTHER;
+    // The arrow has its own life: it is also there after a won fight and over the hero's death, outside "cinematic mode".
+    void *hud = geto(pc, "myHUD"), *arrow = hud ? geto(hud, "FastForwardBttn") : NULL;
+    ib1_arrow = arrow && !getb(arrow, "bIsInvisible") && !getb(hud, "bFastForwardDisabled");
+    if (ib1_arrow && (!top || !strcmp(kind_of_menu, "SwordFinalDeathScene") || !strcmp(kind_of_menu, "SwordRewardsScene"))) return CTX_CINE;
+    ib1_scene = !strcmp(kind_of_menu, "SwordUserOptionsScene") ? SCENE_OPTIONS : !strcmp(kind_of_menu, "SwordPauseMenuScene") ? SCENE_PAUSE :
+                !strcmp(kind_of_menu, "SwordBattleResultsScene") ? SCENE_RESULTS : SCENE_OTHER;
     if (top && !(fighting && !strcmp(kind_of_menu, "SwordTutorialPopup"))) return CTX_MENU;
     if (getb(pc, "bCinematicMode")) return CTX_CINE;
     if (!fighting) return CTX_EXPLORE;
     const char *state = name_of(state_node(geto(pc, "Pawn")));
     return !strcmp(state, "SwordClashMode") ? CTX_CLASH : !strcmp(state, "MagicMode") ? CTX_MAGIC : CTX_FIGHT;
+}
+
+// The words spoken by the characters came out too low, their second line cut by the edge of the screen: a tenth higher.
+static void (*p_subtitles)(void *, void *, int *);
+static so_hook h_subtitles;
+static void subtitles(void *self, void *canvas, int *region) {
+    int r[4] = { region[0], region[1], region[2], region[3] }; // left, top, right, bottom
+    r[3] -= (r[3] - r[1]) / 9;
+    memcpy((void *)h_subtitles.addr, h_subtitles.orig_instr, 8);
+    kuKernelFlushCaches((void *)h_subtitles.addr, 8);
+    p_subtitles(self, canvas, r);
+    memcpy((void *)h_subtitles.addr, h_subtitles.patch_instr, 8);
+    kuKernelFlushCaches((void *)h_subtitles.addr, 8);
 }
 
 static void tick(void *self, float dt) {
@@ -1013,6 +1050,10 @@ static void tick(void *self, float dt) {
     if (++n <= 60) return;
     int c = context();
     if (c != ib1_context) { ib1_context = c; l_info("button: context %d", c); }
+#ifndef IB1_FINAL
+    static int arrow = -1;
+    if (arrow != ib1_arrow) { arrow = ib1_arrow; l_info("button: arrow %d, context %d, speed %.0f", arrow, c, getf(geto(pc, "WorldInfo"), "TimeDilation")); }
+#endif
     if (c != CTX_MENU) ib1_scene = SCENE_OTHER;
 #ifndef IB1_FINAL
     if (mode) think();
@@ -1042,6 +1083,7 @@ void bot_init(void) {
 #ifdef TEST_HERO
     hero = strstr(b, "hero") != NULL;
     hero_key = strstr(b, "key") != NULL;
+    hero_buttons = strstr(b, "buttons") != NULL;
     const char *pw = strstr(b, "power"); // "power5" starts at the sixth pair
     hero_power = pw ? 1 + atoi(pw + 5) : 0;
     if (hero) sscanf(strstr(b, "hero") + 4, "%f %f", &hero_walk, &hero_fight);
@@ -1049,6 +1091,10 @@ void bot_init(void) {
     mode = f < 0 ? 0 : strncmp(b, "play", 4) ? 1 : 2;
 #endif
     h_tick = hook_addr((uintptr_t)p_tick, (uintptr_t)tick);
+    p_subtitles = (void *)so_symbol(&so_mod, "_ZN16FSubtitleManager16DisplaySubtitlesEP7FCanvasR8FIntRect");
+    if (p_subtitles) h_subtitles = hook_addr((uintptr_t)p_subtitles, (uintptr_t)subtitles);
+    extern const uint16_t *(*ib1_game_language)(void); // keymenu.c
+    ib1_game_language = (void *)so_symbol(&so_mod, "_ZN7UObject11GetLanguageEv");
 #ifndef IB1_FINAL
     if (mode) l_info("bot: TEST MODE, %s", mode == 2 ? human ? "playing like a normal player" : "playing through virtual touches" : "watching only");
 #endif
