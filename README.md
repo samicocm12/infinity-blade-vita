@@ -49,27 +49,50 @@ You need the Android **"Dev Build" 1.0.12** APK, and only that one:
 | Size | 1,160,273,125 bytes |
 | SHA-256 | `D0B2334720319C8F90F0A4B8F5A600853B01E78C9FE5C3E6603FD705AB38F5D7` |
 
-The other Android 1.0.12 version ("Release"), the PC version and the iPhone `.ipa` will not do. The script checks the file before it starts.
+The other Android 1.0.12 version ("Release"), the PC version and the iPhone `.ipa` will not do. The program of step 3 checks the file before it starts.
 
-DOWNLOAD HERE :
-https://archive.org/details/infinity-blade-android
+**Is the game installed on your phone?** Turn on USB debugging, plug the phone into the PC, then, with [adb](https://developer.android.com/tools/adb):
+
+```
+adb shell pm path com.chair.infinityblade.dev
+adb pull /the/path/shown/base.apk InfinityBlade.apk
+```
+
+(Copy the path shown, without the word `package:`.)
+
+You do not have to check the file yourself: the next step does it.
 
 ### 3. Prepare the files for the Vita (Windows PC)
 
-The Vita cannot read the textures of the phone version. A script converts them and puts everything in the right place. It does not change the APK, downloads nothing, and needs 5 GB free on the PC.
+The Vita cannot read the textures of the phone version. A small program converts them and puts everything in the right place. It does not change your APK and downloads nothing. You need **5 GB free** on the PC.
 
-1. Download this repository (**Code > Download ZIP**) and unzip it.
-2. Open PowerShell in the `tools` folder and run, with your own paths:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\prepare.ps1 -Apk "C:\Games\InfinityBlade.apk" -Out "C:\ib1-vita"
+1. **Download this repository**: green **Code** button at the top of the page, then **Download ZIP**.
+2. **Unzip it**: right-click the ZIP, **Extract All**. Do not work from inside the ZIP. A short place such as `C:\ib1` is best.
+3. **Put your APK in the `apk` folder** that you find inside. Its name does not matter.
    ```
-3. Let it run: about **15 minutes** on a 2017 laptop (Core i7-7700HQ). If you stop it, run the same command again and it goes on from there.
+   infinity-blade-vita-main/
+   ├── apk/            <- your APK goes here
+   ├── PREPARE.bat     <- then double-click this
+   └── ...
+   ```
+4. **Double-click `PREPARE.bat`.** If Windows shows a blue "Windows protected your PC" window, it is because the file comes from the internet: **More info**, then **Run anyway**. You can open the file with Notepad first to see what it does.
+5. **Let it run** until it says `Done`: about **15 minutes** on a 2017 laptop (Core i7-7700HQ). If you close it, double-click it again and it goes on from there.
+6. The folder **`for-the-vita`** opens by itself. In it is the **`ib1`** folder: that is the one to copy to the Vita.
 
-You get the folder `C:\ib1-vita\ib1`.
+If it says `STOPPED`, the reason is written just after: no APK in the folder, wrong version of the game, or not enough free space.
+
+<details>
+<summary>With a command and your own folders</summary>
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1 -Apk "C:\Games\InfinityBlade.apk" -Out "C:\ib1-vita"
+```
+
+</details>
 
 ### 4. Copy to the Vita
 
-1. With VitaShell (USB or FTP), copy the folder `ib1` to `ux0:data/`. You must have:
+1. With VitaShell (USB or FTP), copy the folder `ib1` (from `for-the-vita`) to `ux0:data/`. You must have:
    ```
    ux0:data/ib1/
    ├── libIB1.so
@@ -173,7 +196,8 @@ export VITASDK=/path/to/vitasdk
 | Folder | Contents |
 |---|---|
 | `source/` | the loader: start-up, textures, sound, buttons, CONTROLS menu |
-| `tools/` | preparation of the game files |
+| `tools/` | preparation of the game files (started by `PREPARE.bat`) |
+| `apk/` | empty: the place for your APK |
 | `patches/` | our changes to vitaGL and FalsoNDK |
 | `assets/` | the menu's pictures and letters, the launch page |
 

@@ -49,7 +49,7 @@ Il faut l'APK Android **« Dev Build » 1.0.12**, et lui seul :
 | Taille | 1 160 273 125 octets |
 | SHA-256 | `D0B2334720319C8F90F0A4B8F5A600853B01E78C9FE5C3E6603FD705AB38F5D7` |
 
-L'autre version Android 1.0.12 (« Release »), la version PC et le `.ipa` de l'iPhone ne conviennent pas. Le script vérifie le fichier avant de commencer.
+L'autre version Android 1.0.12 (« Release »), la version PC et le `.ipa` de l'iPhone ne conviennent pas. Le programme de l'étape 3 vérifie le fichier avant de commencer.
 
 **Le jeu est installé sur votre téléphone ?** Activez le débogage USB, branchez le téléphone au PC, puis, avec [adb](https://developer.android.com/tools/adb) :
 
@@ -60,28 +60,39 @@ adb pull /le/chemin/affiché/base.apk InfinityBlade.apk
 
 (Recopiez le chemin affiché, sans le mot `package:`.)
 
-**Pour vérifier votre fichier** dans PowerShell :
-
-```powershell
-Get-FileHash .\InfinityBlade.apk
-```
+Pas besoin de vérifier le fichier vous-même : l'étape suivante s'en charge.
 
 ### 3. Préparer les fichiers pour la Vita (PC Windows)
 
-La Vita ne sait pas lire les textures de la version téléphone. Un script les convertit et range tout au bon endroit. Il ne modifie pas l'APK, ne télécharge rien, et demande 5 Go libres sur le PC.
+La Vita ne sait pas lire les textures de la version téléphone. Un petit programme les convertit et range tout au bon endroit. Il ne modifie pas votre APK et ne télécharge rien. Il faut **5 Go libres** sur le PC.
 
-1. Téléchargez ce dépôt (**Code > Download ZIP**) et décompressez-le.
-2. Ouvrez PowerShell dans le dossier `tools` et lancez, avec vos chemins :
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\prepare.ps1 -Apk "C:\Jeux\InfinityBlade.apk" -Out "C:\ib1-vita"
+1. **Téléchargez ce dépôt** : bouton vert **Code** en haut de la page, puis **Download ZIP**.
+2. **Décompressez-le** : clic droit sur le ZIP, **Extraire tout**. Ne travaillez pas depuis l'intérieur du ZIP. Un emplacement court comme `C:\ib1` est préférable.
+3. **Mettez votre APK dans le dossier `apk`** qui se trouve dedans. Son nom n'a pas d'importance.
    ```
-3. Laissez tourner : compter **environ 15 minutes** sur un PC portable de 2017 (Core i7-7700HQ). Si vous l'arrêtez, relancez la même commande, il reprend où il en était.
+   infinity-blade-vita-main/
+   ├── apk/            <- votre APK va ici
+   ├── PREPARE.bat     <- puis double-cliquez ici
+   └── ...
+   ```
+4. **Double-cliquez sur `PREPARE.bat`.** Si Windows affiche une fenêtre bleue « Windows a protégé votre ordinateur », c'est parce que le fichier vient d'internet : **Informations complémentaires**, puis **Exécuter quand même**. Vous pouvez d'abord ouvrir le fichier avec le Bloc-notes pour voir ce qu'il fait.
+5. **Laissez tourner** jusqu'à voir `Done` (terminé) : environ **15 minutes** sur un PC portable de 2017 (Core i7-7700HQ). Si vous fermez la fenêtre, double-cliquez à nouveau, il reprend où il en était.
+6. Le dossier **`for-the-vita`** s'ouvre tout seul. Il contient le dossier **`ib1`** : c'est lui qu'il faut copier sur la Vita.
 
-Vous obtenez le dossier `C:\ib1-vita\ib1`.
+S'il affiche `STOPPED` (arrêté), la raison est écrite juste après : pas d'APK dans le dossier, mauvaise version du jeu, ou pas assez de place.
+
+<details>
+<summary>Avec une commande et vos propres dossiers</summary>
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1 -Apk "C:\Jeux\InfinityBlade.apk" -Out "C:\ib1-vita"
+```
+
+</details>
 
 ### 4. Copier sur la Vita
 
-1. Avec VitaShell (USB ou FTP), copiez le dossier `ib1` dans `ux0:data/`. Vous devez avoir :
+1. Avec VitaShell (USB ou FTP), copiez le dossier `ib1` (celui de `for-the-vita`) dans `ux0:data/`. Vous devez avoir :
    ```
    ux0:data/ib1/
    ├── libIB1.so
@@ -185,7 +196,8 @@ export VITASDK=/chemin/vers/vitasdk
 | Dossier | Contenu |
 |---|---|
 | `source/` | le chargeur : démarrage, textures, son, boutons, menu COMMANDES |
-| `tools/` | préparation des fichiers du jeu |
+| `tools/` | préparation des fichiers du jeu (lancée par `PREPARE.bat`) |
+| `apk/` | vide : la place de votre APK |
 | `patches/` | nos changements dans vitaGL et FalsoNDK |
 | `assets/` | images et lettres du menu, page de lancement |
 

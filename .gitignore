@@ -2,6 +2,7 @@
 deps/
 build/
 build-dev/
+for-the-vita/
 # never the game's own files
 *.apk
 *.ipa
