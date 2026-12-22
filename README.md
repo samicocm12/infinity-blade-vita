@@ -67,7 +67,7 @@ You do not have to check the file yourself: the next step does it.
 The Vita cannot read the textures of the phone version. A small program converts them and puts everything in the right place. It does not change your APK and downloads nothing. You need **5 GB free** on the PC.
 
 1. **Download this repository**: green **Code** button at the top of the page, then **Download ZIP**.
-2. **Unzip it**: right-click the ZIP, **Extract All**. A short place such as `C:\games\ib1` is best.
+2. **Unzip it**: right-click the ZIP, **Extract All**. A short place such as `C:\ib1` is best.
 3. **Open the unzipped folder** until you see this, and **put your APK in the `apk` folder**. Its name does not matter.
    ```
    infinity-blade-vita-main/
@@ -76,7 +76,7 @@ The Vita cannot read the textures of the phone version. A small program converts
    ├── README.md
    └── ...
    ```
-4. **Open PowerShell in that folder.** PowerShell is the command window that comes with Windows. Go back to `infinity-blade-vita-main` (the folder that contains `apk`), click in the **address bar** at the top of the window, type `powershell` and press **Enter**. A blue or black window opens, and its last line ends with `infinity-blade-vita-main>`.
+4. **Open PowerShell in that folder.** PowerShell is the command window that comes with Windows. Go back to `infinity-blade-vita-main` (the folder that contains `apk`), click in the **address bar** at the top of the window, type only the word `powershell` and press **Enter**. A blue or black window opens, and its last line ends with `infinity-blade-vita-main>`.
 5. **Copy this line, paste it** in the window (right-click, or Ctrl + V) **and press Enter**. There is nothing to change in it:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
@@ -91,6 +91,7 @@ The Vita cannot read the textures of the phone version. A small program converts
 | `This is not the version this port was made for` | wrong APK, see step 2 |
 | `Not enough free space` | free 5 GB on that drive |
 | The file `prepare.ps1` does not exist | PowerShell is not open in the right folder: do step 4 again |
+| The window closes at once | do not double-click `prepare.ps1`: open PowerShell first (step 4), then paste the line in it (step 5). The window then stays open and shows the error |
 
 *To choose the folders yourself:* add `-Apk "C:\Games\InfinityBlade.apk" -Out "C:\ib1-vita"` at the end of the line.
 

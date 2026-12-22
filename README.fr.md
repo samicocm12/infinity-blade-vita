@@ -76,7 +76,7 @@ La Vita ne sait pas lire les textures de la version téléphone. Un petit progra
    ├── README.md
    └── ...
    ```
-4. **Ouvrez PowerShell dans ce dossier.** PowerShell est la fenêtre de commandes fournie avec Windows. Revenez dans `infinity-blade-vita-main` (le dossier qui contient `apk`), cliquez dans la **barre d'adresse** en haut de la fenêtre, tapez `powershell` et appuyez sur **Entrée**. Une fenêtre bleue ou noire s'ouvre, et sa dernière ligne finit par `infinity-blade-vita-main>`.
+4. **Ouvrez PowerShell dans ce dossier.** PowerShell est la fenêtre de commandes fournie avec Windows. Revenez dans `infinity-blade-vita-main` (le dossier qui contient `apk`), cliquez dans la **barre d'adresse** en haut de la fenêtre, tapez seulement le mot `powershell` et appuyez sur **Entrée**. Une fenêtre bleue ou noire s'ouvre, et sa dernière ligne finit par `infinity-blade-vita-main>`.
 5. **Copiez cette ligne, collez-la** dans la fenêtre (clic droit, ou Ctrl + V) **et appuyez sur Entrée**. Il n'y a rien à y changer :
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
@@ -91,6 +91,7 @@ La Vita ne sait pas lire les textures de la version téléphone. Un petit progra
 | `This is not the version this port was made for` | ce n'est pas le bon APK, voir l'étape 2 |
 | `Not enough free space` | libérez 5 Go sur ce disque |
 | Le fichier `prepare.ps1` n'existe pas | PowerShell n'est pas ouvert dans le bon dossier : refaites le point 4 |
+| La fenêtre se ferme tout de suite | ne double-cliquez pas sur `prepare.ps1` : ouvrez d'abord PowerShell (point 4), puis collez la ligne dedans (point 5). La fenêtre reste alors ouverte et montre l'erreur |
 
 *Pour choisir vous-même les dossiers :* ajoutez `-Apk "C:\Jeux\InfinityBlade.apk" -Out "C:\ib1-vita"` à la fin de la ligne.
 
