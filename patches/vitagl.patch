@@ -1,0 +1,162 @@
+diff --git a/source/custom_shaders.c b/source/custom_shaders.c
+index eafb573..31327f9 100644
+--- a/source/custom_shaders.c
++++ b/source/custom_shaders.c
+@@ -342,6 +342,11 @@ typedef struct {
+ 	SceGxmVertexAttribute attr[VERTEX_ATTRIBS_NUM];
+ 	SceGxmVertexStream stream[VERTEX_ATTRIBS_NUM];
+ 	uint8_t attr_map[VERTEX_ATTRIBS_NUM];
++	// ib1: vertex layout vprog was made for (0 attributes: none yet)
++	uint8_t vp_num;
++	SceGxmShaderPatcherId vp_id;
++	SceGxmVertexAttribute vp_attr[VERTEX_ATTRIBS_NUM];
++	SceGxmVertexStream vp_stream[VERTEX_ATTRIBS_NUM];
+ 	SceGxmVertexProgram *vprog;
+ 	SceGxmFragmentProgram *fprog;
+ 	blend_config blend_info;
+@@ -371,6 +376,19 @@ typedef struct {
+ 	void *unif_vbuffer;
+ } program;
+ 
++// ib1: asking the system for a vertex program on every draw is slow, and most
++// draws use the same layout as the one before.
++static inline void cached_vertex_program(program *p, SceGxmVertexAttribute *attributes, SceGxmVertexStream *streams) {
++	int n = p->attr_num;
++	if (n && p->vp_num == n && p->vp_id == p->vshader->id && !memcmp(p->vp_attr, attributes, n * sizeof(*attributes)) && !memcmp(p->vp_stream, streams, n * sizeof(*streams)))
++		return;
++	patch_vertex_program(gxm_shader_patcher, p->vshader->id, attributes, n, streams, n, &p->vprog);
++	p->vp_num = n;
++	p->vp_id = p->vshader->id;
++	memcpy(p->vp_attr, attributes, n * sizeof(*attributes));
++	memcpy(p->vp_stream, streams, n * sizeof(*streams));
++}
++
+ // Internal shaders and array
+ static shader shaders[MAX_CUSTOM_SHADERS];
+ static program progs[MAX_CUSTOM_PROGRAMS];
+@@ -871,7 +889,7 @@ void _glMultiDrawArrays_CustomShadersIMPL(SceGxmPrimitiveType gxm_p, uint16_t *i
+ #endif
+ 
+ 	// Uploading new vertex program
+-	patch_vertex_program(gxm_shader_patcher, p->vshader->id, attributes, p->attr_num, streams, p->attr_num, &p->vprog);
++	cached_vertex_program(p, attributes, streams);
+ 	sceGxmSetVertexProgram(gxm_context, p->vprog);
+ 
+ 	// Uploading both fragment and vertex uniforms data
+@@ -1115,7 +1133,7 @@ GLboolean _glDrawArrays_CustomShadersIMPL(GLint first, GLsizei count, GLboolean
+ #endif
+ 
+ 	// Uploading new vertex program
+-	patch_vertex_program(gxm_shader_patcher, p->vshader->id, attributes, p->attr_num, streams, p->attr_num, &p->vprog);
++	cached_vertex_program(p, attributes, streams);
+ 	sceGxmSetVertexProgram(gxm_context, p->vprog);
+ 
+ 	// Uploading both fragment and vertex uniforms data
+@@ -1395,7 +1413,7 @@ GLboolean _glDrawElements_CustomShadersIMPL(uint16_t *idx_buf, GLsizei count, ui
+ #endif
+ 
+ 	// Uploading new vertex program
+-	patch_vertex_program(gxm_shader_patcher, p->vshader->id, attributes, p->attr_num, streams, p->attr_num, &p->vprog);
++	cached_vertex_program(p, attributes, streams);
+ 	sceGxmSetVertexProgram(gxm_context, p->vprog);
+ 
+ 	// Uploading both fragment and vertex uniforms data
+@@ -1880,6 +1898,7 @@ GLuint glCreateProgram(void) {
+ 			res = i--;
+ 			progs[i].status = PROG_UNLINKED;
+ 			progs[i].attr_num = 0;
++			progs[i].vp_num = 0;
+ #ifdef ENABLE_LEGACY_PIPELINE
+ 			progs[i].attr_mode = VGL_ATTRIB_REGULAR;
+ #endif
+@@ -2115,6 +2134,7 @@ void glLinkProgram(GLuint progr) {
+ 
+ 	// Grabbing passed program
+ 	program *p = &progs[progr - 1];
++	p->vp_num = 0; // ib1: new shaders, the kept vertex program no longer fits
+ #ifndef SKIP_ERROR_HANDLING
+ 	if (glsl_sema_mode == VGL_MODE_POSTPONED) {
+ 		if (!(p->fshader->prog || (p->fshader->is_glsl && p->fshader->source)) || !(p->vshader->prog || (p->vshader->is_glsl && p->vshader->source))) {
+@@ -2135,8 +2155,14 @@ void glLinkProgram(GLuint progr) {
+ #ifdef HAVE_SHADER_CACHE
+ 		char frag_fname[256], vert_fname[256];
+ 		char *fname;
++		// ib1: a pair is translated together, so its key covers both shaders. One already
++		// compiled no longer has its source: what counts then is its bindings.
++		uint64_t pair_key[2];
++		pair_key[0] = p->vshader->prog ? XXH3_64bits(&p->vshader->semantics, sizeof(binds_map)) : XXH3_64bits(p->vshader->source, p->vshader->size);
++		pair_key[1] = p->fshader->prog ? XXH3_64bits(&p->fshader->semantics, sizeof(binds_map)) : XXH3_64bits(p->fshader->source, p->fshader->size);
++		unsigned long long pair_hash = XXH3_64bits(pair_key, sizeof(pair_key));
+ 		if (!p->vshader->prog) {
+-			sprintf(vert_fname, "%s/%llX.gxp", vgl_shader_cache_path, XXH3_64bits(p->vshader->source, p->vshader->size));
++			sprintf(vert_fname, "%s/%016llX-v.gxp", vgl_shader_cache_path, pair_hash);
+ 			SceUID f = sceIoOpen(vert_fname, SCE_O_RDONLY, 0777);
+ 			if (f >= 0) {
+ 				size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
+@@ -2149,7 +2175,7 @@ void glLinkProgram(GLuint progr) {
+ 			}
+ 		}
+ 		if (!p->fshader->prog) {
+-			sprintf(frag_fname, "%s/%llX.gxp", vgl_shader_cache_path, XXH3_64bits(p->fshader->source, p->fshader->size));
++			sprintf(frag_fname, "%s/%016llX-f.gxp", vgl_shader_cache_path, pair_hash);
+ 			SceUID f = sceIoOpen(frag_fname, SCE_O_RDONLY, 0777);
+ 			if (f >= 0) {
+ 				size_t sz = sceIoLseek(f, 0, SCE_SEEK_END);
+@@ -2378,6 +2404,7 @@ void glLinkProgram(GLuint progr) {
+ #ifdef ENABLE_LEGACY_PIPELINE
+ 	// Creating fragment and vertex program via sceGxmShaderPatcher if using vgl* draw pipeline
+ 	if (p->attr_mode != VGL_ATTRIB_REGULAR) {
++		p->vp_num = 0;
+ 		patch_vertex_program(gxm_shader_patcher, p->vshader->id, p->attr, p->attr_num,
+ 			p->stream, p->attr_mode == VGL_ATTRIB_UNPACKED ? p->attr_num : 1, &p->vprog);
+ 		rebuild_frag_shader(p->fshader->id, &p->fprog, (SceGxmProgram *)p->vshader->prog, is_fbo_float ? SCE_GXM_OUTPUT_REGISTER_FORMAT_HALF4 : SCE_GXM_OUTPUT_REGISTER_FORMAT_UCHAR4);
+diff --git a/source/utils/gpu_utils.c b/source/utils/gpu_utils.c
+index f54e9cf..1d1c089 100644
+--- a/source/utils/gpu_utils.c
++++ b/source/utils/gpu_utils.c
+@@ -698,6 +698,9 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+ 		if (mip_count >= mip_level)
+ 			texture_data = tex->data;
+ 		else {
++			// ib1: the previous levels may still be on their way (sceGxmTransferCopy
++			// is asynchronous); moving the data before they land gives noise.
++			sceGxmTransferFinish();
+ 			texture_data = vgl_realloc(tex->data, tex_size);
+ 			if (!texture_data) {
+ 				// Reallocation in the same mspace failed, try manually.
+@@ -737,7 +740,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+ 				case SCE_GXM_TEXTURE_FORMAT_UBC2_ABGR:
+ 				case SCE_GXM_TEXTURE_FORMAT_UBC3_ABGR:
+ 				case SCE_GXM_TEXTURE_FORMAT_UBC5_GR:
+-					if (aligned_width == w && aligned_height == h && h <= 2048 && w <= 2048) {
++					if (w == h && aligned_width == w && h <= 2048) { // ib1: only square, RAW128 swizzled copies of 512x256 come out incomplete
+ #ifdef TEXTURE_UPLOADS_SPEEDHACK
+ 						void *mapped_src = data;
+ #else
+@@ -746,7 +749,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+ #endif
+ 						sceGxmTransferCopy(w / 4, h / 4, 0, 0, SCE_GXM_TRANSFER_COLORKEY_NONE,
+ 							SCE_GXM_TRANSFER_FORMAT_RAW128, SCE_GXM_TRANSFER_LINEAR, mapped_src, 0, 0, w * 4,
+-							SCE_GXM_TRANSFER_FORMAT_RAW128, SCE_GXM_TRANSFER_SWIZZLED, mip_data, 0, 0, w * 4, NULL, 0, NULL);
++							SCE_GXM_TRANSFER_FORMAT_RAW128, SCE_GXM_TRANSFER_SWIZZLED, mip_data, 0, 0, w * 4, NULL, 0, NULL); sceGxmTransferFinish(); // ib1: the source is recycled
+ 					} else {
+ 						SwizzleTexData128Bpp((uint8_t *)mip_data, (uint8_t *)data, 0, 0, ALIGNBLOCK(w, 4), ALIGNBLOCK(h, 4), ALIGNBLOCK(w, 4), ALIGNBLOCK(MIN(aligned_width, aligned_height), 4));
+ 					}
+@@ -764,7 +767,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+ #endif
+ 						sceGxmTransferCopy(w / 8, h / 4, 0, 0, SCE_GXM_TRANSFER_COLORKEY_NONE,
+ 							SCE_GXM_TRANSFER_FORMAT_RAW64, SCE_GXM_TRANSFER_LINEAR, mapped_src, 0, 0, w,
+-							SCE_GXM_TRANSFER_FORMAT_RAW64, SCE_GXM_TRANSFER_SWIZZLED, mip_data, 0, 0, w, NULL, 0, NULL);
++							SCE_GXM_TRANSFER_FORMAT_RAW64, SCE_GXM_TRANSFER_SWIZZLED, mip_data, 0, 0, w, NULL, 0, NULL); sceGxmTransferFinish(); // ib1: the source is recycled
+ 					} else {
+ 						SwizzleTexData64Bpp((uint8_t *)mip_data, (uint8_t *)data, 0, 0, ALIGNBLOCK(w, 8), ALIGNBLOCK(h, 4), ALIGNBLOCK(w, 8), MIN(ALIGNBLOCK(aligned_width, 8), ALIGNBLOCK(aligned_height, 4)));
+ 					}
+@@ -779,7 +782,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+ #endif
+ 						sceGxmTransferCopy(w / 4, h / 4, 0, 0, SCE_GXM_TRANSFER_COLORKEY_NONE,
+ 							SCE_GXM_TRANSFER_FORMAT_RAW64, SCE_GXM_TRANSFER_LINEAR, mapped_src, 0, 0, w * 2,
+-							SCE_GXM_TRANSFER_FORMAT_RAW64, SCE_GXM_TRANSFER_SWIZZLED, mip_data, 0, 0, w * 2, NULL, 0, NULL);
++							SCE_GXM_TRANSFER_FORMAT_RAW64, SCE_GXM_TRANSFER_SWIZZLED, mip_data, 0, 0, w * 2, NULL, 0, NULL); sceGxmTransferFinish(); // ib1: the source is recycled
+ 					} else {
+ 						SwizzleTexData64Bpp((uint8_t *)mip_data, (uint8_t *)data, 0, 0, ALIGNBLOCK(w, 4), ALIGNBLOCK(h, 4), ALIGNBLOCK(w, 4), MIN(ALIGNBLOCK(aligned_width, 4), ALIGNBLOCK(aligned_height, 4)));
+ 					}

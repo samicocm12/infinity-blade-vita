@@ -1,0 +1,13 @@
+diff --git a/shim/fndk_controls.cpp b/shim/fndk_controls.cpp
+index 9a5866a..c8ee670 100644
+--- a/shim/fndk_controls.cpp
++++ b/shim/fndk_controls.cpp
+@@ -65,7 +65,7 @@ int fndk_controls_poll(SceSize args, void * argp) {
+     while (1) {
+         pollPad();
+         pollTouch();
+-        sceKernelDelayThread(16666);
++        sceKernelDelayThread(5000); // ib1: was 16666, up to a frame late
+     }
+ }
+ 
