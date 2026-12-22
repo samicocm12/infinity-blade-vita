@@ -67,7 +67,7 @@ You do not have to check the file yourself: the next step does it.
 The Vita cannot read the textures of the phone version. A small program converts them and puts everything in the right place. It does not change your APK and downloads nothing. You need **5 GB free** on the PC.
 
 1. **Download this repository**: green **Code** button at the top of the page, then **Download ZIP**.
-2. **Unzip it**: right-click the ZIP, **Extract All**. A short place such as `C:\ib1` is best.
+2. **Unzip it**: right-click the ZIP, **Extract All**. A short place such as `C:\games\ib1` is best.
 3. **Open the unzipped folder** until you see this, and **put your APK in the `apk` folder**. Its name does not matter.
    ```
    infinity-blade-vita-main/
