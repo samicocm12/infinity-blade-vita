@@ -67,28 +67,32 @@ Pas besoin de vérifier le fichier vous-même : l'étape suivante s'en charge.
 La Vita ne sait pas lire les textures de la version téléphone. Un petit programme les convertit et range tout au bon endroit. Il ne modifie pas votre APK et ne télécharge rien. Il faut **5 Go libres** sur le PC.
 
 1. **Téléchargez ce dépôt** : bouton vert **Code** en haut de la page, puis **Download ZIP**.
-2. **Décompressez-le** : clic droit sur le ZIP, **Extraire tout**. Ne travaillez pas depuis l'intérieur du ZIP. Un emplacement court comme `C:\ib1` est préférable.
-3. **Mettez votre APK dans le dossier `apk`** qui se trouve dedans. Son nom n'a pas d'importance.
+2. **Décompressez-le** : clic droit sur le ZIP, **Extraire tout**. Un emplacement court comme `C:\ib1` est préférable.
+3. **Ouvrez le dossier décompressé** jusqu'à voir ceci, et **mettez votre APK dans le dossier `apk`**. Son nom n'a pas d'importance.
    ```
    infinity-blade-vita-main/
-   ├── apk/            <- votre APK va ici
-   ├── PREPARE.bat     <- puis double-cliquez ici
+   ├── apk/         <- votre APK va ici
+   ├── tools/
+   ├── README.md
    └── ...
    ```
-4. **Double-cliquez sur `PREPARE.bat`.** Si Windows affiche une fenêtre bleue « Windows a protégé votre ordinateur », c'est parce que le fichier vient d'internet : **Informations complémentaires**, puis **Exécuter quand même**. Vous pouvez d'abord ouvrir le fichier avec le Bloc-notes pour voir ce qu'il fait.
-5. **Laissez tourner** jusqu'à voir `Done` (terminé) : environ **15 minutes** sur un PC portable de 2017 (Core i7-7700HQ). Si vous fermez la fenêtre, double-cliquez à nouveau, il reprend où il en était.
-6. Le dossier **`for-the-vita`** s'ouvre tout seul. Il contient le dossier **`ib1`** : c'est lui qu'il faut copier sur la Vita.
+4. **Ouvrez PowerShell dans ce dossier.** PowerShell est la fenêtre de commandes fournie avec Windows. Revenez dans `infinity-blade-vita-main` (le dossier qui contient `apk`), cliquez dans la **barre d'adresse** en haut de la fenêtre, tapez `powershell` et appuyez sur **Entrée**. Une fenêtre bleue ou noire s'ouvre, et sa dernière ligne finit par `infinity-blade-vita-main>`.
+5. **Copiez cette ligne, collez-la** dans la fenêtre (clic droit, ou Ctrl + V) **et appuyez sur Entrée**. Il n'y a rien à y changer :
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
+   ```
+   `prepare.ps1` est le programme qui fait le travail. `-ExecutionPolicy Bypass` autorise Windows à le lancer pour cette fois, sans changer aucun réglage de votre PC.
+6. **Laissez tourner.** La fenêtre passe par quatre étapes, de `1/4` à `4/4`. La deuxième est la plus longue, et une ligne montre l'avancement toutes les 15 secondes. Comptez environ **15 minutes** sur un PC portable de 2017 (Core i7-7700HQ). Si vous fermez la fenêtre, refaites les points 4 et 5 : il reprend où il en était.
+7. **C'est fini quand `Done` s'affiche.** Le dossier `for-the-vita` s'ouvre tout seul. Il contient le dossier **`ib1`** : c'est lui qu'il faut copier sur la Vita.
 
-S'il affiche `STOPPED` (arrêté), la raison est écrite juste après : pas d'APK dans le dossier, mauvaise version du jeu, ou pas assez de place.
+| Ce que dit la fenêtre | Que faire |
+|---|---|
+| `there is no APK in the folder` | mettez l'APK dans `apk`, puis relancez la ligne |
+| `This is not the version this port was made for` | ce n'est pas le bon APK, voir l'étape 2 |
+| `Not enough free space` | libérez 5 Go sur ce disque |
+| Le fichier `prepare.ps1` n'existe pas | PowerShell n'est pas ouvert dans le bon dossier : refaites le point 4 |
 
-<details>
-<summary>Avec une commande et vos propres dossiers</summary>
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1 -Apk "C:\Jeux\InfinityBlade.apk" -Out "C:\ib1-vita"
-```
-
-</details>
+*Pour choisir vous-même les dossiers :* ajoutez `-Apk "C:\Jeux\InfinityBlade.apk" -Out "C:\ib1-vita"` à la fin de la ligne.
 
 ### 4. Copier sur la Vita
 
@@ -196,7 +200,7 @@ export VITASDK=/chemin/vers/vitasdk
 | Dossier | Contenu |
 |---|---|
 | `source/` | le chargeur : démarrage, textures, son, boutons, menu COMMANDES |
-| `tools/` | préparation des fichiers du jeu (lancée par `PREPARE.bat`) |
+| `tools/` | préparation des fichiers du jeu |
 | `apk/` | vide : la place de votre APK |
 | `patches/` | nos changements dans vitaGL et FalsoNDK |
 | `assets/` | images et lettres du menu, page de lancement |

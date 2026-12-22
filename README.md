@@ -67,28 +67,32 @@ You do not have to check the file yourself: the next step does it.
 The Vita cannot read the textures of the phone version. A small program converts them and puts everything in the right place. It does not change your APK and downloads nothing. You need **5 GB free** on the PC.
 
 1. **Download this repository**: green **Code** button at the top of the page, then **Download ZIP**.
-2. **Unzip it**: right-click the ZIP, **Extract All**. Do not work from inside the ZIP. A short place such as `C:\ib1` is best.
-3. **Put your APK in the `apk` folder** that you find inside. Its name does not matter.
+2. **Unzip it**: right-click the ZIP, **Extract All**. A short place such as `C:\ib1` is best.
+3. **Open the unzipped folder** until you see this, and **put your APK in the `apk` folder**. Its name does not matter.
    ```
    infinity-blade-vita-main/
-   ├── apk/            <- your APK goes here
-   ├── PREPARE.bat     <- then double-click this
+   ├── apk/         <- your APK goes here
+   ├── tools/
+   ├── README.md
    └── ...
    ```
-4. **Double-click `PREPARE.bat`.** If Windows shows a blue "Windows protected your PC" window, it is because the file comes from the internet: **More info**, then **Run anyway**. You can open the file with Notepad first to see what it does.
-5. **Let it run** until it says `Done`: about **15 minutes** on a 2017 laptop (Core i7-7700HQ). If you close it, double-click it again and it goes on from there.
-6. The folder **`for-the-vita`** opens by itself. In it is the **`ib1`** folder: that is the one to copy to the Vita.
+4. **Open PowerShell in that folder.** PowerShell is the command window that comes with Windows. Go back to `infinity-blade-vita-main` (the folder that contains `apk`), click in the **address bar** at the top of the window, type `powershell` and press **Enter**. A blue or black window opens, and its last line ends with `infinity-blade-vita-main>`.
+5. **Copy this line, paste it** in the window (right-click, or Ctrl + V) **and press Enter**. There is nothing to change in it:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
+   ```
+   `prepare.ps1` is the program that does the work. `-ExecutionPolicy Bypass` lets Windows run it this one time, without changing any setting of your PC.
+6. **Let it run.** The window goes through four steps, from `1/4` to `4/4`. The second one is the longest, and a line shows its progress every 15 seconds. Allow about **15 minutes** on a 2017 laptop (Core i7-7700HQ). If you close the window, do steps 4 and 5 again: it goes on from there.
+7. **It is over when you see `Done`.** The folder `for-the-vita` opens by itself. In it is the **`ib1`** folder: that is the one to copy to the Vita.
 
-If it says `STOPPED`, the reason is written just after: no APK in the folder, wrong version of the game, or not enough free space.
+| What the window says | What to do |
+|---|---|
+| `there is no APK in the folder` | put the APK in `apk`, then run the line again |
+| `This is not the version this port was made for` | wrong APK, see step 2 |
+| `Not enough free space` | free 5 GB on that drive |
+| The file `prepare.ps1` does not exist | PowerShell is not open in the right folder: do step 4 again |
 
-<details>
-<summary>With a command and your own folders</summary>
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1 -Apk "C:\Games\InfinityBlade.apk" -Out "C:\ib1-vita"
-```
-
-</details>
+*To choose the folders yourself:* add `-Apk "C:\Games\InfinityBlade.apk" -Out "C:\ib1-vita"` at the end of the line.
 
 ### 4. Copy to the Vita
 
@@ -196,7 +200,7 @@ export VITASDK=/path/to/vitasdk
 | Folder | Contents |
 |---|---|
 | `source/` | the loader: start-up, textures, sound, buttons, CONTROLS menu |
-| `tools/` | preparation of the game files (started by `PREPARE.bat`) |
+| `tools/` | preparation of the game files |
 | `apk/` | empty: the place for your APK |
 | `patches/` | our changes to vitaGL and FalsoNDK |
 | `assets/` | the menu's pictures and letters, the launch page |
