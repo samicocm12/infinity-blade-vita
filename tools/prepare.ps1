@@ -1,6 +1,8 @@
 # Makes the folder to copy to the memory card, from your own Android copy of the game.
 #
-# Simplest: put the APK in the "apk" folder, then double-click PREPARE.bat. The result goes to "for-the-vita".
+# Put the APK in the "apk" folder, open PowerShell in the folder that contains it, and run:
+#   powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
+# The result goes to "for-the-vita".
 # With your own paths:
 #   powershell -ExecutionPolicy Bypass -File prepare.ps1 -Apk "C:\path\to\game.apk" -Out "C:\ib1-vita"
 #
