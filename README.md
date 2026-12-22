@@ -51,20 +51,8 @@ You need the Android **"Dev Build" 1.0.12** APK, and only that one:
 
 The other Android 1.0.12 version ("Release"), the PC version and the iPhone `.ipa` will not do. The script checks the file before it starts.
 
-**Is the game installed on your phone?** Turn on USB debugging, plug the phone into the PC, then, with [adb](https://developer.android.com/tools/adb):
-
-```
-adb shell pm path com.chair.infinityblade.dev
-adb pull /the/path/shown/base.apk InfinityBlade.apk
-```
-
-(Copy the path shown, without the word `package:`.)
-
-**To check your file** in PowerShell:
-
-```powershell
-Get-FileHash .\InfinityBlade.apk
-```
+DOWNLOAD HERE :
+https://archive.org/details/infinity-blade-android
 
 ### 3. Prepare the files for the Vita (Windows PC)
 
