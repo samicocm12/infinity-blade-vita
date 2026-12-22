@@ -21,7 +21,7 @@ A port of the first **Infinity Blade** to the PS Vita. The engine of the Android
 - **Touch screen and buttons**, together or as you prefer.
 - A **CONTROLS** menu added to the game: give any button the action you want.
 - Frame limit of your choice: **30, 60, 90 or 120 fps**.
-- The game follows the console's language (menus and texts; voices are in English).
+- The game follows the console's language, or the one chosen in its options (menus and texts, the CONTROLS menu too; voices are in English).
 - Music and sound effects.
 
 ## Installation
@@ -103,18 +103,20 @@ The touch screen always works, exactly as on a phone. Default buttons:
 
 | Button | In a fight | Exploring |
 |---|---|---|
-| △ ○ ✕ □ | strike up, right, down, left | ○: skip the scene (hold) |
+| △ ○ ✕ □ | strike up, right, down, left | ○: speed up the scene (hold) |
 | Sticks | strike in one of 12 directions | right stick: camera |
-| L / R | dodge left / right | – |
+| L / R | dodge left / right | speed up the scene (hold) |
 | ↓ | shield (hold) | – |
 | ← | super attack | – |
 | → | magic | – |
 | SELECT | enemy details | – |
-| START | pause | pause / skip |
+| START | pause | pause / speed up |
 
 **Casting a spell:** press →, then draw the sign with a finger or a stick. Being hit while drawing cancels the spell.
 
 **Sword clash:** press △ ○ ✕ □ quickly, several times.
+
+**End of a fight:** ✕, or a button that speeds up, ends the count of the rewards, then goes on.
 
 ### Changing the buttons
 
@@ -124,7 +126,7 @@ In the game: the icon at the top (or START), **OPTIONS**, then **CONTROLS**.
 
 1. Choose the **IN A FIGHT** or **EXPLORING** tab.
 2. Touch a button in the list, or move to it with the arrows and press ✕.
-3. Choose its action: straight or diagonal strikes, dodges, shield, super, magic, details, pause, or nothing; when exploring, skip a scene or look around.
+3. Choose its action: straight or diagonal strikes, dodges, shield, super, magic, details, pause, or nothing; when exploring, speed up a scene or look around.
 
 **DEFAULTS** brings the first settings back, **BUTTONS: ON / OFF** turns all the buttons off. Your choices are kept in `ux0:data/ib1/controls.cfg`.
 

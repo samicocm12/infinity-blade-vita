@@ -21,7 +21,7 @@ Portage du premier **Infinity Blade** sur PS Vita. Le moteur de la version Andro
 - **Écran tactile et boutons**, en même temps ou au choix.
 - Un menu **COMMANDES** ajouté au jeu : chaque bouton peut recevoir l'action que vous voulez.
 - Limite d'images au choix : **30, 60, 90 ou 120 images/s**.
-- Le jeu prend la langue de la console (menus et textes ; les voix restent en anglais).
+- Le jeu prend la langue de la console, ou celle choisie dans ses options (menus et textes, menu COMMANDES compris ; les voix restent en anglais).
 - Musique et effets sonores.
 
 ## Installation
@@ -103,18 +103,20 @@ L'écran tactile marche toujours, exactement comme sur téléphone. Réglages de
 
 | Bouton | En combat | Hors combat |
 |---|---|---|
-| △ ○ ✕ □ | coup vers le haut, à droite, vers le bas, à gauche | ○ : passer la scène (tenir) |
+| △ ○ ✕ □ | coup vers le haut, à droite, vers le bas, à gauche | ○ : accélérer la scène (tenir) |
 | Sticks | coup dans l'une des 12 directions | stick droit : caméra |
-| L / R | esquive à gauche / à droite | – |
+| L / R | esquive à gauche / à droite | accélérer la scène (tenir) |
 | ↓ | bouclier (tenir) | – |
 | ← | super attaque | – |
 | → | magie | – |
 | SELECT | infos sur l'ennemi | – |
-| START | pause | pause / passer |
+| START | pause | pause / accélérer |
 
 **Lancer un sort :** appuyez sur →, puis dessinez le signe au doigt ou avec un stick. Un coup reçu pendant le dessin annule le sort.
 
 **Duel de force :** appuyez vite et plusieurs fois sur △ ○ ✕ □.
+
+**Fin de combat :** ✕, ou un bouton qui accélère, termine le décompte des récompenses, puis passe à la suite.
 
 ### Changer les boutons
 
@@ -124,7 +126,7 @@ Dans le jeu : icône du haut (ou START), **OPTIONS**, puis **COMMANDES**.
 
 1. Choisissez l'onglet **EN COMBAT** ou **HORS COMBAT**.
 2. Touchez un bouton de la liste, ou allez dessus avec les flèches et appuyez sur ✕.
-3. Choisissez son action : coups droits ou en diagonale, esquives, bouclier, super, magie, infos, pause, ou aucune ; hors combat, passer une scène ou regarder autour de soi.
+3. Choisissez son action : coups droits ou en diagonale, esquives, bouclier, super, magie, infos, pause, ou aucune ; hors combat, accélérer une scène ou regarder autour de soi.
 
 **PAR DÉFAUT** remet les réglages de départ, **BOUTONS : OUI / NON** coupe tous les boutons. Vos choix sont gardés dans `ux0:data/ib1/controls.cfg`.
 
