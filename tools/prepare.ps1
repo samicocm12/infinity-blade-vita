@@ -1,11 +1,21 @@
 # Makes the folder to copy to the memory card, from your own Android copy of the game.
 #
+# Simplest: put the APK in the "apk" folder, then double-click PREPARE.bat. The result goes to "for-the-vita".
+# With your own paths:
 #   powershell -ExecutionPolicy Bypass -File prepare.ps1 -Apk "C:\path\to\game.apk" -Out "C:\ib1-vita"
 #
 # The APK is only read. Nothing is downloaded. An interrupted run goes on where it stopped.
-param([Parameter(Mandatory)][string]$Apk, [Parameter(Mandatory)][string]$Out, [int]$Threads = [Math]::Max(1, [Environment]::ProcessorCount - 1))
+param([string]$Apk, [string]$Out, [int]$Threads = [Math]::Max(1, [Environment]::ProcessorCount - 1))
+trap { Write-Host ''; Write-Host "STOPPED: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
 $ErrorActionPreference = 'Stop'
 $known = 'D0B2334720319C8F90F0A4B8F5A600853B01E78C9FE5C3E6603FD705AB38F5D7'
+$root = Split-Path -Parent $PSScriptRoot; $click = -not $Out
+if (-not $Apk) {
+    # several files in the folder: the one with the right size first
+    $Apk = Get-ChildItem -LiteralPath "$root\apk" -Filter *.apk -File -ErrorAction SilentlyContinue | Sort-Object { $_.Length -ne 1160273125 } | Select-Object -First 1 -ExpandProperty FullName
+    if (-not $Apk) { throw "there is no APK in the folder  $root\apk`n  Put your InfinityBlade APK in it, then start again.`n  (FR) Mettez votre APK dans ce dossier, puis recommencez." }
+}
+if (-not $Out) { $Out = "$root\for-the-vita" }
 $Apk = (Resolve-Path -LiteralPath $Apk).ProviderPath
 $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
 $work = Join-Path $Out 'work'; $card = Join-Path $Out 'ib1'; $files = Join-Path $card 'files\UnrealEngine3'
@@ -13,7 +23,7 @@ $work = Join-Path $Out 'work'; $card = Join-Path $Out 'ib1'; $files = Join-Path 
 [Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'BelowNormal'
 $clock = [Diagnostics.Stopwatch]::StartNew()
 
-'1/4  Checking the APK...'
+"1/4  Checking the APK...  $Apk"
 $hash = (Get-FileHash -LiteralPath $Apk -Algorithm SHA256).Hash
 if ($hash -ne $known) { throw "This is not the version this port was made for.`n  expected SHA-256 $known`n  yours            $hash" }
 if ((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Out))).AvailableFreeSpace -lt 5GB) { throw 'Not enough free space: 5 GB are needed.' }
@@ -67,5 +77,7 @@ foreach ($l in [IO.File]::ReadAllLines("$PSScriptRoot\script-changes.txt")) {
 $m = Get-ChildItem -LiteralPath $card -Recurse -File | Measure-Object Length -Sum
 ''
 "Done in {0:n0} minutes: {1} files, {2:n0} MB." -f $clock.Elapsed.TotalMinutes, $m.Count, ($m.Sum / 1MB)
+if ($click) { [IO.Directory]::Delete($work, $true); Start-Process explorer.exe "`"$Out`"" }
+else { "Afterwards the folder  $work  can be deleted." }
 "Copy the folder  $card  to  ux0:data/  on the Vita (you get ux0:data/ib1/libIB1.so)."
-"Afterwards the folder  $work  can be deleted."
+"(FR) Termine. Copiez le dossier  $card  dans  ux0:data/  sur la Vita."
