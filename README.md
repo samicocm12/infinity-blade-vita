@@ -6,8 +6,6 @@
 
 A port of the first **Infinity Blade** to the PS Vita. The engine of the Android version runs directly on the console: a loader puts it in memory, gives it the Android functions it expects, and translates its graphics with [vitaGL](https://github.com/Rinnegatamante/vitaGL).
 
-> **The game files are not included.** You need your own copy of the Android version. Requests for links will not be answered.
-
 | | |
 |---|---|
 | ![A fight](docs/images/fight.jpg) | ![Lightning spell](docs/images/magic.jpg) |
