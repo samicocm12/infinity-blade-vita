@@ -20,6 +20,7 @@
 #include <sys/stat.h>
 
 #include "reimpl/io.h"
+#include "textures.h"
 #include "utils/logger.h"
 
 #define SLOTS 32          // the engine keeps 22 packages open at most
@@ -30,6 +31,8 @@ typedef struct {
     int used; // 0 free, 1 taken
     SceUID fd;
     int pos, size, eof;
+    int pictures, lately; // its number in ahead.c, and what was read since the last pause
+    uint64_t last;
 #ifndef IB1_FINAL
     char name[40];
     unsigned asked, card, us;
@@ -72,6 +75,13 @@ void files_report(void) {
 #endif
 
 static int card_read(package *p, void *to, int len, int at) {
+    // A place loaded again: the engine kept the package open, and reads it after a long pause.
+    if (p->pictures >= 0) {
+        uint64_t now = sceKernelGetProcessTimeWide();
+        if (now - p->last > 1500000) p->lately = 0;
+        p->last = now;
+        if (p->lately < 256 * 1024 && (p->lately += len) >= 256 * 1024) ahead_go(p->pictures);
+    }
 #ifndef IB1_FINAL
     unsigned t = sceKernelGetProcessTimeLow();
 #endif
@@ -118,6 +128,10 @@ FILE *package_open(const char *name, const char *mode) {
     p->bytes = 0;
 #endif
     l_debug("fopen(%s, %s): %p", name, mode, p);
+    p->pictures = ahead_package(name);
+    p->last = sceKernelGetProcessTimeWide();
+    p->lately = 1 << 24;
+    ahead_go(p->pictures);
     return (FILE *)p;
 }
 

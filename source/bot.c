@@ -857,6 +857,36 @@ static void equip(void *me, int slot, const char *name) {
     }
     p_event(me, fn, parms, NULL);
 }
+// "hero wear": puts on every item of the game, a set at a time. textures.c keeps a picture of what the game assembled.
+int ib1_wear;
+static int hero_wear;
+static int wear(void *me) {
+    static const struct { const char *kind; int slot, count; } kinds[4] = { { "Sword", 0, 55 }, { "Shield", 1, 29 }, { "Armor", 2, 9 }, { "Helmet", 3, 42 } };
+    static uint64_t next;
+    static int step;
+    uint64_t t = now_us();
+    if (!p_event) {
+        p_event = (void *)so_symbol(&so_mod, "_ZN6AActor12ProcessEventEP9UFunctionPvS2_");
+        p_function = (void *)so_symbol(&so_mod, "_ZNK7UObject12FindFunctionE5FNamej");
+        char now[600];
+        whole(me, "EquippedItemNames", now, sizeof(now));
+        l_info("wear: at start %s", now);
+        next = t + 4000000;
+    }
+    if (t < next || getb(pc, "bInBossFight")) return 1;
+    next = t + 2500000;
+    if (step >= 55) { if (step++ == 55) l_info("wear: ALL DONE"); return 1; }
+    ib1_wear = ++step;
+    for (int k = 0; k < 4; k++) {
+        int i = (step - 1) % kinds[k].count + 1;
+        if (k == 3 && i > 28 && i < 38) i -= 28; // no such helmets
+        char name[32];
+        snprintf(name, sizeof(name), "%s_%d", kinds[k].kind, i);
+        l_info("wear: step %d %s", step, name);
+        equip(me, kinds[k].slot, name);
+    }
+    return 1;
+}
 static int power(void *me, void *boss) { // 1: the test player keeps still
     static int round = -1, done_round = -1, phase, marks, spell, tries, cast, h, m, sh, n_spells;
     static uint64_t since, wait, slow; // slow: the game is slowed down, to see the effect on the pictures
@@ -975,6 +1005,7 @@ static void think(void) {
              me ? geti(me, "CurrentGold") : 0, me ? geti(me, "PawnLevel") : 0, me ? geti(me, "CurrentXP") : 0, me ? geti(me, "FightFinishedCount") : 0, n_actors);
     if (strcmp(line, last)) { strcpy(last, line); l_info("bot: %s", line); }
 #ifdef TEST_HERO
+    if (hero_wear && me && prop(me, "GodKingDefeated") && !getb(pc, "bCinematicMode") && wear(me)) return;
     if (hero && me && prop(me, "GodKingDefeated")) help_hero(me, fighting ? boss : NULL);
 #endif
 #ifdef TEST_HERO
@@ -1040,6 +1071,25 @@ static void subtitles(void *self, void *canvas, int *region) {
     kuKernelFlushCaches((void *)h_subtitles.addr, 8);
 }
 
+// Each change of equipment leaves the former clothes in memory: the game clears them
+// when the place changes, or after 100 minutes. After a good many, no room was left.
+// Asked here once the changes are over, never in a fight; done by the engine itself.
+static void (*p_clear)(void *, unsigned);
+static void clear_clothes(int context) {
+    extern unsigned ib1_assembled; // gear.c
+    static unsigned seen, cleared;
+    static uint64_t since;
+    unsigned n = __atomic_load_n(&ib1_assembled, __ATOMIC_ACQUIRE);
+    if (n != seen) { seen = n; since = sceKernelGetProcessTimeWide(); }
+    if (n - cleared < 6 || context == CTX_FIGHT || context == CTX_CLASH || context == CTX_MAGIC || context == CTX_NONE) return;
+    if (n - cleared < 24 && sceKernelGetProcessTimeWide() - since < 1200000) return;
+    void *world = geto(pc, "WorldInfo");
+    if (!p_clear || !world) return;
+    cleared = n;
+    p_clear(world, 0);
+    l_info("clothes: %u pictures made, the engine is asked to clear the old ones", n);
+}
+
 static void tick(void *self, float dt) {
     memcpy((void *)h_tick.addr, h_tick.orig_instr, 8);
     kuKernelFlushCaches((void *)h_tick.addr, 8);
@@ -1049,6 +1099,7 @@ static void tick(void *self, float dt) {
     static int n;
     if (++n <= 60) return;
     int c = context();
+    clear_clothes(c);
     if (c != ib1_context) { ib1_context = c; l_info("button: context %d", c); }
 #ifndef IB1_FINAL
     static int arrow = -1;
@@ -1084,6 +1135,7 @@ void bot_init(void) {
     hero = strstr(b, "hero") != NULL;
     hero_key = strstr(b, "key") != NULL;
     hero_buttons = strstr(b, "buttons") != NULL;
+    hero_wear = strstr(b, "wear") != NULL;
     const char *pw = strstr(b, "power"); // "power5" starts at the sixth pair
     hero_power = pw ? 1 + atoi(pw + 5) : 0;
     if (hero) sscanf(strstr(b, "hero") + 4, "%f %f", &hero_walk, &hero_fight);
@@ -1091,6 +1143,7 @@ void bot_init(void) {
     mode = f < 0 ? 0 : strncmp(b, "play", 4) ? 1 : 2;
 #endif
     h_tick = hook_addr((uintptr_t)p_tick, (uintptr_t)tick);
+    p_clear = (void *)so_symbol(&so_mod, "_ZN10AWorldInfo22ForceGarbageCollectionEj");
     p_subtitles = (void *)so_symbol(&so_mod, "_ZN16FSubtitleManager16DisplaySubtitlesEP7FCanvasR8FIntRect");
     if (p_subtitles) h_subtitles = hook_addr((uintptr_t)p_subtitles, (uintptr_t)subtitles);
     extern const uint16_t *(*ib1_game_language)(void); // keymenu.c

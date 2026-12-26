@@ -13,7 +13,6 @@
 #include "astc.h"
 #include "utils/logger.h"
 
-typedef struct { uint64_t hash; uint32_t offset, size_fmt; } entry;
 static entry *table;
 static int count;
 static SceUID bin = -1;
@@ -30,6 +29,7 @@ void textures_open(void) {
     sceIoClose(f);
     bin = sceIoOpen(DATA_PATH "files/UnrealEngine3/textures.bin", SCE_O_RDONLY, 0);
     l_info("textures: %d converted pictures listed, textures.bin %s", count, bin >= 0 ? "open" : "MISSING");
+    ahead_open(table, count, bin);
 }
 
 // Same function as Conv.Hash() in convert.cs.
@@ -61,7 +61,7 @@ static uint16_t to565(const int *c) { return (c[0] >> 3) << 11 | (c[1] >> 2) << 
 
 // One 4x4 block: end colours along the main axis of the block, then the
 // nearest of the four colours for each pixel.
-static void dxt_block(const uint8_t *px, int w, int alpha, uint8_t *out) {
+void dxt_block(const uint8_t *px, int w, int alpha, uint8_t *out) {
     uint8_t p[16][4];
     int mean[3] = {0}, lo[3] = {255, 255, 255}, hi[3] = {0}, amin = 255, amax = 0;
     for (int i = 0; i < 16; i++) {
@@ -114,6 +114,11 @@ static void dxt_block(const uint8_t *px, int w, int alpha, uint8_t *out) {
 
 static void decode(GLenum target, int bw, int bh, int w, int h, int size, const uint8_t *data) {
     uint64_t t0 = sceKernelGetProcessTimeWide();
+    int wrong;
+    if (gear_picture(target, bw, bh, w, h, size, data, &wrong)) {
+        l_info("texture %dx%d assembled by the game, packed here in %u ms, %d bad blocks", w, h, (unsigned)(sceKernelGetProcessTimeWide() - t0) / 1000, wrong);
+        return;
+    }
     int nx = (w + bw - 1) / bw, ny = (h + bh - 1) / bh, alpha = 0, bad = 0;
     uint8_t px[12 * 12 * 4], *full = malloc(w * h * 4), *out = malloc(w * h + 64);
     if (size < nx * ny * 16 || !full || !out) { l_error("ASTC %dx%d: short data or no memory", w, h); free(full); free(out); return; }
@@ -222,6 +227,20 @@ EGLBoolean ib1_eglSwapBuffers(EGLDisplay d, EGLSurface s) {
 #define CLOSED 0x80
 static uint8_t chain[KNOWN];
 
+#ifndef IB1_FINAL
+// What a scene's new pictures cost: one line for each run of uploads.
+static struct { uint64_t from, last; unsigned hash, read, gl, n, kb, side; } burst;
+static unsigned lap(uint64_t *t) { uint64_t now = sceKernelGetProcessTimeWide(); unsigned d = now - *t; *t = now; return d; }
+static void burst_end(void) {
+    if (burst.n > 3) l_info("uploads: %u levels in %u ms from %u.%03u s: %u KB, %u from the card; hash %u ms, card %u ms, graphics library %u ms", burst.n, (unsigned)(burst.last - burst.from) / 1000,
+                            (unsigned)(burst.from / 1000000), (unsigned)(burst.from / 1000 % 1000), burst.kb, burst.side, burst.hash / 1000, burst.read / 1000, burst.gl / 1000);
+    memset(&burst, 0, sizeof(burst));
+}
+static void burst_check(void) { if (burst.n && sceKernelGetProcessTimeWide() - burst.last > 400000) burst_end(); }
+#define LAP(what) burst.what += lap(&mark)
+#else
+#define LAP(what)
+#endif
 void ib1_glCompressedTexImage2D(GLenum target, GLint level, GLenum fmt, GLsizei w, GLsizei h, GLint border,
                                 GLsizei size, const void *data) {
     static const uint8_t dims[14][2] = { {4,4},{5,4},{5,5},{6,5},{6,6},{8,5},{8,6},{8,8},{10,5},{10,6},{10,8},{10,10},{12,10},{12,12} };
@@ -234,7 +253,14 @@ void ib1_glCompressedTexImage2D(GLenum target, GLint level, GLenum fmt, GLsizei 
     }
     if (!data) return;
     uint64_t t0 = sceKernelGetProcessTimeWide();
+#ifndef IB1_FINAL
+    uint64_t mark = t0;
+    burst_check();
+    if (!burst.n) burst.from = t0;
+    burst.n++;
+#endif
     uint64_t src = tex_hash(data, size);
+    LAP(hash);
     const entry *e = find(src);
     int f = e ? e->size_fmt >> 28 : 0, n = e ? e->size_fmt & 0xfffffff : 0;
     GLint t = 0;
@@ -253,16 +279,41 @@ void ib1_glCompressedTexImage2D(GLenum target, GLint level, GLenum fmt, GLsizei 
         if (level == 0) { stat.fallback++; decode(target, dims[k][0], dims[k][1], w, h, size, data); }
     } else if (e->offset == 0xffffffff) {
         glCompressedTexImage2D(target, level, gl[f], w, h, 0, n, data);
+        LAP(gl);
         stat.inplace++;
     } else {
-        void *buf = malloc(n);
-        if (buf && sceIoPread(bin, buf, n, e->offset) == n) glCompressedTexImage2D(target, level, gl[f], w, h, 0, n, buf);
+        const void *here = ahead_take(e - table);
+        void *buf = here ? NULL : malloc(n);
+        int got = here ? n : buf ? sceIoPread(bin, buf, n, e->offset) : -1;
+        LAP(read);
+#ifndef IB1_FINAL
+        static int check = -1; // aheadcheck.txt: each picture read ahead against the card's
+        static unsigned same, wrong;
+        if (check < 0) { SceUID c = sceIoOpen(DATA_PATH "aheadcheck.txt", SCE_O_RDONLY, 0); check = c >= 0; if (check) sceIoClose(c); }
+        if (check && here) {
+            void *again = malloc(n);
+            if (again && sceIoPread(bin, again, n, e->offset) == n && !memcmp(again, here, n)) same++; else wrong++;
+            free(again);
+            if ((same + wrong) % 100 == 0 || wrong) l_info("ahead: %u pictures like the card's, %u different", same, wrong);
+            mark = sceKernelGetProcessTimeWide();
+        }
+#endif
+        if (got == n) glCompressedTexImage2D(target, level, gl[f], w, h, 0, n, here ? here : buf);
         else l_error("textures.bin: cannot read %d bytes at %u", n, (unsigned)e->offset);
+        LAP(gl);
+        if (here) ahead_done(e - table);
         free(buf);
+#ifndef IB1_FINAL
+        burst.side++;
+#endif
         stat.side++;
         stat.side_kb += n / 1024;
     }
     stat.ms += (unsigned)(sceKernelGetProcessTimeWide() - t0) / 1000;
+#ifndef IB1_FINAL
+    burst.kb += n / 1024;
+    burst.last = sceKernelGetProcessTimeWide();
+#endif
 }
 
 // The GPU library has no anisotropic filtering: skip the request, which only
@@ -270,6 +321,10 @@ void ib1_glCompressedTexImage2D(GLenum target, GLint level, GLenum fmt, GLsizei 
 void ib1_glTexParameteri(GLenum target, GLenum name, GLint v) { if (name != 0x84FE) glTexParameteri(target, name, v); }
 
 void textures_report(void) {
+#ifndef IB1_FINAL
+    burst_check();
+#endif
+    ahead_report();
     l_info("textures: %u levels in place, %u from textures.bin (%u KB), %u decoded, %u foreign levels refused, %u ms; free vram %u KB, ram %u KB",
            stat.inplace, stat.side, stat.side_kb, stat.fallback, stat.cut, stat.ms,
            (unsigned)vglMemFree(VGL_MEM_VRAM) / 1024, (unsigned)vglMemFree(VGL_MEM_RAM) / 1024);

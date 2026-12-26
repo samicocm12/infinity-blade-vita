@@ -152,6 +152,7 @@ int main(void) {
     alloc_init();
     keycache_init();
     files_init();
+    gear_init();
     bot_init();
     so_flush_caches(&so_mod);
     gl_preload();
