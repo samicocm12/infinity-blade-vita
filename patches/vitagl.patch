@@ -111,20 +111,36 @@ index eafb573..31327f9 100644
  			p->stream, p->attr_mode == VGL_ATTRIB_UNPACKED ? p->attr_num : 1, &p->vprog);
  		rebuild_frag_shader(p->fshader->id, &p->fprog, (SceGxmProgram *)p->vshader->prog, is_fbo_float ? SCE_GXM_OUTPUT_REGISTER_FORMAT_HALF4 : SCE_GXM_OUTPUT_REGISTER_FORMAT_UCHAR4);
 diff --git a/source/utils/gpu_utils.c b/source/utils/gpu_utils.c
-index f54e9cf..1d1c089 100644
+index f54e9cf..6a4370c 100644
 --- a/source/utils/gpu_utils.c
 +++ b/source/utils/gpu_utils.c
-@@ -698,6 +698,9 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+@@ -697,8 +697,23 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+ 
  		if (mip_count >= mip_level)
  			texture_data = tex->data;
- 		else {
+-		else {
+-			texture_data = vgl_realloc(tex->data, tex_size);
++		else if (vgl_malloc_usable_size(tex->data) >= (size_t)tex_size) {
++			// ib1: the room for all the levels was taken with the second one.
++			texture_data = tex->data;
++			mip_count = mip_level;
++		} else {
++			// ib1: room for every level at once. Growing for each one moved the
++			// whole texture again and again, through memory slow to read.
++			int full_size = 0;
++			for (int l = 0, fw = aligned_max_width, fh = aligned_max_height;; l++, fw = MAX(fw / 2, 1), fh = MAX(fh / 2, 1)) {
++				full_size += gpu_get_compressed_mip_size(l, fw, fh, format);
++				if (fw == 1 && fh == 1)
++					break;
++			}
 +			// ib1: the previous levels may still be on their way (sceGxmTransferCopy
 +			// is asynchronous); moving the data before they land gives noise.
 +			sceGxmTransferFinish();
- 			texture_data = vgl_realloc(tex->data, tex_size);
++			texture_data = vgl_realloc(tex->data, MAX(full_size, tex_size));
  			if (!texture_data) {
  				// Reallocation in the same mspace failed, try manually.
-@@ -737,7 +740,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+ 				texture_data = gpu_alloc_mapped_for_gpu(tex_size);
+@@ -737,7 +752,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
  				case SCE_GXM_TEXTURE_FORMAT_UBC2_ABGR:
  				case SCE_GXM_TEXTURE_FORMAT_UBC3_ABGR:
  				case SCE_GXM_TEXTURE_FORMAT_UBC5_GR:
@@ -133,7 +149,7 @@ index f54e9cf..1d1c089 100644
  #ifdef TEXTURE_UPLOADS_SPEEDHACK
  						void *mapped_src = data;
  #else
-@@ -746,7 +749,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+@@ -746,7 +761,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
  #endif
  						sceGxmTransferCopy(w / 4, h / 4, 0, 0, SCE_GXM_TRANSFER_COLORKEY_NONE,
  							SCE_GXM_TRANSFER_FORMAT_RAW128, SCE_GXM_TRANSFER_LINEAR, mapped_src, 0, 0, w * 4,
@@ -142,7 +158,7 @@ index f54e9cf..1d1c089 100644
  					} else {
  						SwizzleTexData128Bpp((uint8_t *)mip_data, (uint8_t *)data, 0, 0, ALIGNBLOCK(w, 4), ALIGNBLOCK(h, 4), ALIGNBLOCK(w, 4), ALIGNBLOCK(MIN(aligned_width, aligned_height), 4));
  					}
-@@ -764,7 +767,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+@@ -764,7 +779,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
  #endif
  						sceGxmTransferCopy(w / 8, h / 4, 0, 0, SCE_GXM_TRANSFER_COLORKEY_NONE,
  							SCE_GXM_TRANSFER_FORMAT_RAW64, SCE_GXM_TRANSFER_LINEAR, mapped_src, 0, 0, w,
@@ -151,7 +167,7 @@ index f54e9cf..1d1c089 100644
  					} else {
  						SwizzleTexData64Bpp((uint8_t *)mip_data, (uint8_t *)data, 0, 0, ALIGNBLOCK(w, 8), ALIGNBLOCK(h, 4), ALIGNBLOCK(w, 8), MIN(ALIGNBLOCK(aligned_width, 8), ALIGNBLOCK(aligned_height, 4)));
  					}
-@@ -779,7 +782,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
+@@ -779,7 +794,7 @@ void gpu_alloc_compressed_texture(int32_t mip_level, uint32_t w, uint32_t h, Sce
  #endif
  						sceGxmTransferCopy(w / 4, h / 4, 0, 0, SCE_GXM_TRANSFER_COLORKEY_NONE,
  							SCE_GXM_TRANSFER_FORMAT_RAW64, SCE_GXM_TRANSFER_LINEAR, mapped_src, 0, 0, w * 2,
