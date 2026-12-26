@@ -17,7 +17,7 @@ set(LIVEAREA ${BASE}/extras/livearea)
 if(FINAL)
   add_definitions(-DIB1_FINAL -DFALSOJNI_DEBUGLEVEL=4)
   set(LIVEAREA ${CMAKE_SOURCE_DIR}/assets/livearea)
-  set(APPVER "01.02")
+  set(APPVER "01.03")
 else()
   add_definitions(-DDEBUG_SOLOADER)
   set(APPVER "00.01")
@@ -29,7 +29,7 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wl,-q -mfloat-abi=softfp -std=gnu11 -O1 -g3
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wl,-q -mfloat-abi=softfp -std=gnu++20 -O1 -g3 -Wno-write-strings -Wno-psabi")
 
 add_executable(ib1_loader
-  source/main.c source/imports.c source/pthr.c source/logger.c source/java.c source/astc.c source/textures.c source/bot.c source/controls.c source/keymenu.c ${TEST_SOURCES} source/alloc.c source/keycache.c source/files.c source/audio.c
+  source/main.c source/imports.c source/pthr.c source/logger.c source/java.c source/astc.c source/textures.c source/ahead.c source/gear.c source/bot.c source/controls.c source/keymenu.c ${TEST_SOURCES} source/alloc.c source/keycache.c source/files.c source/audio.c
   ${BASE}/source/patch.c
   ${BASE}/source/reimpl/bits/_ctype.c
   ${BASE}/source/reimpl/errno.c ${BASE}/source/reimpl/io.c ${BASE}/source/reimpl/log.c
@@ -69,7 +69,8 @@ vita_create_vpk(ib1_loader.vpk ${TITLEID} eboot.bin
        ${LIVEAREA}/bg0.png sce_sys/livearea/contents/bg0.png
        ${LIVEAREA}/template.xml sce_sys/livearea/contents/template.xml)
 
+set_source_files_properties(source/ahead.c PROPERTIES COMPILE_DEFINITIONS "ASSETS=\"${CMAKE_SOURCE_DIR}/assets\"")
 set_source_files_properties(source/keymenu.c PROPERTIES COMPILE_DEFINITIONS "ASSETS=\"${CMAKE_SOURCE_DIR}/assets\""
                             COMPILE_OPTIONS "-O3" OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/assets/menufont.bin;${CMAKE_SOURCE_DIR}/assets/vita.bin")
 # The diagnostic ASTC path is far too slow without optimisation.
-set_source_files_properties(source/astc.c source/textures.c source/audio.c source/alloc.c source/keycache.c source/files.c PROPERTIES COMPILE_OPTIONS "-O3")
+set_source_files_properties(source/astc.c source/textures.c source/ahead.c source/gear.c source/audio.c source/alloc.c source/keycache.c source/files.c PROPERTIES COMPILE_OPTIONS "-O3")
